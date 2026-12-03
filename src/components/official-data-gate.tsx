@@ -31,7 +31,7 @@ const styles = stylex.create({
 	}
 });
 
-// Holds back the app until the official character data has been loaded. With a cached copy the app opens straight away
+// Holds back the app until the official game data has been loaded. With a cached copy the app opens straight away
 // and the data is refreshed quietly; the first time, it waits for the download and offers a retry if that fails.
 export const OfficialDataGate = (props: Props) => {
 	const [ state, setState ] = useState<'loading' | 'ready' | 'error'>(props.cached ? 'ready' : 'loading');
@@ -62,14 +62,14 @@ export const OfficialDataGate = (props: Props) => {
 		case 'loading':
 			return (
 				<div {...stylex.props(styles.page)}>
-					<div {...stylex.props(styles.message)}>Loading the official characters…</div>
+					<div {...stylex.props(styles.message)}>Loading official game data…</div>
 				</div>
 			);
 		case 'error':
 			return (
 				<div {...stylex.props(styles.page)}>
 					<div {...stylex.props(styles.message)}>
-						Clockmaker couldn't download the official character data. It needs to do this once while online; after that it works offline.
+						Clockmaker couldn't get the official character data it needs to start, including the night order. Check your connection and try again. Once loaded, the data is cached for offline use.
 					</div>
 					<Button
 						type='primary'

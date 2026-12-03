@@ -1,13 +1,14 @@
 import type { Character, Jinx } from '../models/character';
 import { CharacterLogic } from './character-logic';
 import { Factory } from './factory';
+import { NightOrder } from '../data/night-order';
 import { RoleType } from '../enums/role-type';
 import type { Script } from '../models/script';
 import { ScriptSource } from '../enums/script-source';
 import { ScriptType } from '../enums/script-type';
 
-// The Pandemonium Institute's published data for toolmakers. The app holds no official wording itself: each official character's
-// name, ability and jinxes are filled in from here when the app starts, and the official scripts are built from it.
+// The Pandemonium Institute's published data for toolmakers. The app holds no official wording itself: character data,
+// night order and official scripts are filled in from here when the app starts.
 // The GitHub copy is tried first, as it allows requests from any site; release.botc.app hosts the same files.
 const sources = [
 	'https://raw.githubusercontent.com/ThePandemoniumInstitute/botc-release/main/resources/data',
@@ -41,6 +42,7 @@ interface OfficialJinxes {
 export interface OfficialData {
 	roles: OfficialRole[];
 	jinxes: OfficialJinxes[];
+	nightOrder?: { firstNight: string[], otherNights: string[] };
 }
 
 // Filled in by hydrate(), and kept as the same array so anything holding it sees the update
@@ -59,7 +61,7 @@ export class OfficialDataLogic {
 		try {
 			const stored = window.localStorage.getItem(cacheKey);
 			const data = stored ? OfficialDataLogic.parse(JSON.parse(stored)) : null;
-			if (data) {
+			if (data?.nightOrder) {
 				OfficialDataLogic.hydrate(data);
 				return true;
 			}
@@ -91,17 +93,17 @@ export class OfficialDataLogic {
 					}
 					return response.json() as Promise<unknown>;
 				};
-				const [ roles, jinxes ] = await Promise.all([ get('roles.json'), get('jinxes.json') ]);
-				const data = OfficialDataLogic.parse({ roles: roles, jinxes: jinxes });
-				if (data) {
+				const [ roles, jinxes, nightsheet ] = await Promise.all([ get('roles.json'), get('jinxes.json'), get('nightsheet.json') ]);
+				const data = OfficialDataLogic.parse({ roles: roles, jinxes: jinxes, nightOrder: nightsheet });
+				if (data?.nightOrder) {
 					return data;
 				}
-				error = new Error(`${source} didn't return character data`);
+				error = new Error(`${source} didn't return character and night order data`);
 			} catch (e) {
 				error = e;
 			}
 		}
-		throw error instanceof Error ? error : new Error('The official character data couldn\'t be fetched');
+		throw error instanceof Error ? error : new Error('The official game data couldn\'t be fetched');
 	};
 
 	// Keeps only well-formed entries; null if there are no characters at all
@@ -128,11 +130,49 @@ export class OfficialDataLogic {
 					.filter(x => (typeof x.id === 'string') && (typeof x.reason === 'string'))
 					.map(x => ({ id: x.id as string, reason: x.reason as string }))
 			}));
-		return roles.length > 0 ? { roles: roles, jinxes: jinxes } : null;
+		const nightOrder = OfficialDataLogic.parseNightOrder(data.nightOrder);
+		return roles.length > 0 ? { roles: roles, jinxes: jinxes, ...(nightOrder ? { nightOrder: nightOrder } : {}) } : null;
 	};
 
-	// Writes the official wording into our character models (in place, as they're shared throughout the app) and rebuilds the official scripts
+	static parseNightOrder = (value: unknown): { firstNight: string[], otherNights: string[] } | null => {
+		if (!isObject(value) || !Array.isArray(value.firstNight)) {
+			return null;
+		}
+		const otherNight = Array.isArray(value.otherNight) ? value.otherNight : value.otherNights;
+		if (!Array.isArray(otherNight)) {
+			return null;
+		}
+		const parseList = (list: unknown[]) => list
+			.filter((id): id is string => typeof id === 'string')
+			.map(id => {
+				switch (id) {
+					case 'dusk':
+						return null;
+					case 'dawn':
+						return '_dawn';
+					case 'minioninfo':
+						return '_minion_info';
+					case 'demoninfo':
+						return '_demon_info';
+					default:
+						return id;
+				}
+			})
+			.filter((id): id is string => id !== null);
+		const firstNight = parseList(value.firstNight);
+		const otherNights = parseList(otherNight);
+		return (firstNight.length > 0) && (otherNights.length > 0)
+			? { firstNight: firstNight, otherNights: otherNights }
+			: null;
+	};
+
+	// Updates the shared official characters, night order and scripts in place
 	static hydrate = (data: OfficialData) => {
+		if (data.nightOrder) {
+			NightOrder.firstNight.splice(0, NightOrder.firstNight.length, ...data.nightOrder.firstNight);
+			NightOrder.otherNights.splice(0, NightOrder.otherNights.length, ...data.nightOrder.otherNights);
+		}
+
 		const characters = CharacterLogic.getOfficialCharacters();
 		const roles = new Map(data.roles.map(r => [ r.id, r ]));
 		const jinxes = new Map(data.jinxes.map(j => [ j.id, j.jinx ]));

@@ -34,7 +34,11 @@ export class CharacterLogic {
 	// Who wakes on the first night or on other nights, in order: the official order, with each homebrew character
 	// placed after the entry it names (one whose entry is missing goes just before dawn)
 	static getNightOrder = (firstNight: boolean): string[] => {
-		const order = [ ...(firstNight ? NightOrder.firstNight : NightOrder.otherNights) ];
+		const markers = new Set([ '_minion_info', '_demon_info', '_dawn' ]);
+		const known = new Set(CharacterLogic.getOfficialCharacters().map(c => c.id));
+		const order = (firstNight ? NightOrder.firstNight : NightOrder.otherNights)
+			.filter(id => known.has(id) || markers.has(id));
+
 		let pending = homebrew.filter(c => !!(firstNight ? c.nightOrder?.firstNight : c.nightOrder?.otherNights));
 
 		// Homebrew characters can wake after each other, so keep placing them while any can be placed
@@ -52,7 +56,10 @@ export class CharacterLogic {
 				return false;
 			});
 		}
-		pending.forEach(c => order.splice(Math.max(0, order.indexOf('_dawn')), 0, c.id));
+		pending.forEach(c => {
+			const dawn = order.indexOf('_dawn');
+			order.splice(dawn === -1 ? order.length : dawn, 0, c.id);
+		});
 
 		return order;
 	};
