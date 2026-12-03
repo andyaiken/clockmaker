@@ -4,6 +4,7 @@ import { MIN_SCREEN_HEIGHT, MIN_SCREEN_WIDTH, useScreenFit } from '../../hooks/u
 import { font, palette, radius, shadow, space } from '../../tokens.stylex';
 import { Button } from '../controls/button';
 import { Callout } from '../controls/callout';
+import { Center } from '../controls/center';
 import { ClockMechanism } from '../panels/clock-mechanism/clock-mechanism';
 import type { Game } from '../../models/game';
 import { GameLogic } from '../../logic/game-logic';
@@ -14,6 +15,7 @@ import { SettingsPanel } from '../panels/settings-panel';
 import { Sheet } from '../controls/sheet';
 import { Spacer } from '../controls/spacer';
 import { Text } from '../controls/text';
+import ccc from '../../assets/ccc.png';
 import clockRing from '../../assets/clock-ring.svg';
 import { useState } from 'react';
 
@@ -45,7 +47,7 @@ const styles = stylex.create({
 		display: 'flex',
 		flexDirection: 'column',
 		gap: space.xxxl,
-		width: '320px'
+		width: '400px'
 	},
 	brand: {
 		display: 'flex',
@@ -200,6 +202,9 @@ export const LandingPage = (props: Props) => {
 						<Text>Visit the official website: <a href='https://www.bloodontheclocktower.com' target='_blank' rel='noopener noreferrer' {...stylex.props(styles.disclaimerLink)}>bloodontheclocktower.com</a>.</Text>
 					</Spacer>
 				</Callout>
+				<Center>
+					<img src={ccc} style={{ width: '60%' }} />
+				</Center>
 			</div>
 			{
 				game ?
