@@ -176,14 +176,14 @@ export const LandingPage = (props: Props) => {
 		<div {...stylex.props(styles.landingPage)}>
 			<div {...stylex.props(styles.side)}>
 				<div {...stylex.props(styles.brand)}>
-					<span {...stylex.props(styles.title)}>Clockmaker</span>
+					<span {...stylex.props(styles.title)}>Grimwright</span>
 				</div>
 				{
 					screenFit === 'portrait' ?
-						<Callout type='warning'>Clockmaker is laid out for a screen held sideways. Turn it to landscape before you start.</Callout>
+						<Callout type='warning'>Grimwright is laid out for a screen held sideways. Turn it to landscape before you start.</Callout>
 						:
 						screenFit === 'small' ?
-							<Callout type='warning'>This screen is smaller than Clockmaker is designed for ({MIN_SCREEN_WIDTH} × {MIN_SCREEN_HEIGHT} or larger), so some parts of a game may be cramped or cut off.</Callout>
+							<Callout type='warning'>This screen is smaller than Grimwright is designed for ({MIN_SCREEN_WIDTH} × {MIN_SCREEN_HEIGHT} or larger), so some parts of a game may be cramped or cut off.</Callout>
 							: null
 				}
 				<div {...stylex.props(styles.actions)}>
@@ -196,7 +196,7 @@ export const LandingPage = (props: Props) => {
 				</div>
 				<Callout type='information'>
 					<Spacer>
-						<Text>Clockmaker is a community-made app and is not affiliated with, endorsed by, or sponsored by The Pandemonium Institute or Blood on the Clocktower.</Text>
+						<Text>Grimwright is a community-made app and is not affiliated with, endorsed by, or sponsored by The Pandemonium Institute or Blood on the Clocktower.</Text>
 						<Text>Visit the official website: <a href='https://www.bloodontheclocktower.com' target='_blank' rel='noopener noreferrer' {...stylex.props(styles.disclaimerLink)}>bloodontheclocktower.com</a>.</Text>
 					</Spacer>
 				</Callout>

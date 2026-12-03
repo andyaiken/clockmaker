@@ -44,14 +44,14 @@ export const App = () => {
 		setPage('help');
 	};
 	const [ setupInfo, setSetupInfo ] = useState<{ playerNames: string[], scriptID: string, otherCharacterIDs: string[] } | null>(null);
-	const [ game, setGame ] = usePersistentState<Game | null>('clockmaker-game', null);
-	const [ homebrew, setHomebrew ] = usePersistentState<Script[]>('clockmaker-scripts', []);
-	const [ homebrewCharacters, setHomebrewCharacters ] = usePersistentState<Character[]>('clockmaker-characters', []);
+	const [ game, setGame ] = usePersistentState<Game | null>('grimwright-game', null);
+	const [ homebrew, setHomebrew ] = usePersistentState<Script[]>('grimwright-scripts', []);
+	const [ homebrewCharacters, setHomebrewCharacters ] = usePersistentState<Character[]>('grimwright-characters', []);
 	// Set before anything renders, so every lookup by ID finds the homebrew characters
 	CharacterLogic.setHomebrew(homebrewCharacters);
 	// 'auto' follows the iPad's appearance
-	const [ appearance, setAppearance ] = usePersistentState<Appearance>('clockmaker-appearance', 'auto');
-	const [ storedSettings, setSettings ] = usePersistentState<Settings>('clockmaker-settings', defaultSettings);
+	const [ appearance, setAppearance ] = usePersistentState<Appearance>('grimwright-appearance', 'auto');
+	const [ storedSettings, setSettings ] = usePersistentState<Settings>('grimwright-settings', defaultSettings);
 	// Settings saved before a setting existed get its default
 	const settings = { ...defaultSettings, ...storedSettings };
 	// Every change to the game goes through here, so it can be undone

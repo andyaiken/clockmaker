@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-	<!-- Clockmaker: the Grimoire's gear ring (src/assets/clock-ring.svg) around its watch movement (clock-mechanism.tsx) -->
+	<!-- Grimwright: the Grimoire's gear ring (src/assets/clock-ring.svg) around its watch movement (clock-mechanism.tsx) -->
 	<mask id="ring">
 		<rect width="512" height="512" fill="white"/>
 		<circle cx="256" cy="256" r="196" fill="black"/>

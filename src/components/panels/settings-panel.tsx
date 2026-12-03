@@ -92,7 +92,7 @@ export const SettingsPanel = () => {
 			/>
 			<footer {...stylex.props(styles.footer)}>
 				<div {...stylex.props(styles.footerRow)}>
-					<Text type='dimmed'><b>Clockmaker v{VERSION}</b> created by <b>Andy Aiken</b></Text>
+					<Text type='dimmed'><b>Grimwright v{VERSION}</b> created by <b>Andy Aiken</b></Text>
 					<ExternalLinkButton url='mailto:andy.aiken@live.co.uk' icon={Mail} />
 				</div>
 				<div {...stylex.props(styles.footerRow)}>

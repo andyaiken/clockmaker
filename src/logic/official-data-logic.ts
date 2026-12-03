@@ -16,7 +16,7 @@ const sources = [
 ];
 
 // The last data fetched, so the app opens offline (and without waiting) once it has been fetched once
-const cacheKey = 'clockmaker-official-data';
+const cacheKey = 'grimwright-official-data';
 
 // The scripts each edition becomes, in the order they're listed
 const editions: { edition: string, id: string, name: string, almanac: string }[] = [

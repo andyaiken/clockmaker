@@ -33,4 +33,4 @@ console.log(`\nVersion ${before} -> ${after}\n`);
 run('run', 'build');
 run('run', 'help:screenshots');
 
-console.log(`\nClockmaker ${after} is ready to commit.`);
+console.log(`\nGrimwright ${after} is ready to commit.`);

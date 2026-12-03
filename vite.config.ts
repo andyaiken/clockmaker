@@ -9,8 +9,8 @@ const { version } = JSON.parse(readFileSync(new URL('./package.json', import.met
 
 // https://vite.dev/config/
 export default defineConfig(({ command }) => ({
-	// Served from https://<user>.github.io/clockmaker/
-	base: '/clockmaker/',
+	// Served from https://<user>.github.io/grimwright/
+	base: '/grimwright/',
 	build: {
 		chunkSizeWarningLimit: 1024
 	},

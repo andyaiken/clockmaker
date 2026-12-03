@@ -16,9 +16,9 @@ interface OfficialScriptMeta {
 	author?: string;
 	almanac?: string;
 	bootlegger?: string[];
-	// Clockmaker's full definitions of the script's homebrew characters: the official format can't hold their steps, effects
+	// Grimwright's full definitions of the script's homebrew characters: the official format can't hold their steps, effects
 	// and bag changes, and other tools ignore extra fields here (though not on the characters themselves)
-	clockmaker?: { characters: Character[] };
+	grimwright?: { characters: Character[] };
 }
 
 export class ScriptLogic {
@@ -183,7 +183,7 @@ export class ScriptLogic {
 		const characters = ScriptLogic.getCharacters(script);
 		const homebrew = characters.filter(c => c.isHomebrew);
 		if (homebrew.length > 0) {
-			meta.clockmaker = { characters: homebrew.map(HomebrewCharacterLogic.toDefinition) };
+			meta.grimwright = { characters: homebrew.map(HomebrewCharacterLogic.toDefinition) };
 		}
 		return [ meta, ...characters.map(c => c.isHomebrew ? HomebrewCharacterLogic.toOfficial(c) : c.id) ];
 	};
@@ -202,9 +202,9 @@ export class ScriptLogic {
 		const skipped: string[] = [];
 		let hasMeta = false;
 
-		// A script shared from Clockmaker carries each homebrew character's full definition in its _meta
-		const metaEntry = data.find(e => (typeof e === 'object') && (e !== null) && ((e as { id?: unknown }).id === '_meta')) as { clockmaker?: { characters?: unknown } } | undefined;
-		const definitions = Array.isArray(metaEntry?.clockmaker?.characters) ? metaEntry.clockmaker.characters as { id?: unknown }[] : [];
+		// A script shared from Grimwright carries each homebrew character's full definition in its _meta
+		const metaEntry = data.find(e => (typeof e === 'object') && (e !== null) && ((e as { id?: unknown }).id === '_meta')) as { grimwright?: { characters?: unknown } } | undefined;
+		const definitions = Array.isArray(metaEntry?.grimwright?.characters) ? metaEntry.grimwright.characters as { id?: unknown }[] : [];
 
 		// Homebrew characters first, so references between them can be matched up. One the library already has is reused;
 		// one whose ID is taken by a different character gets a new ID. IDs are compared tidied, as the official format has them.

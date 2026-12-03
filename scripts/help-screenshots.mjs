@@ -126,7 +126,7 @@ const main = async () => {
 
 	try {
 		await page.goto(url);
-		await page.waitForSelector('text=Clockmaker');
+		await page.waitForSelector('text=Grimwright');
 
 		// Settings
 		await run(() => help.click('Settings'));

@@ -1,6 +1,6 @@
 {
-	"name": "Clockmaker",
-	"short_name": "Clockmaker",
+	"name": "Grimwright",
+	"short_name": "Grimwright",
 	"description": "Build Blood on the Clocktower scripts and run games.",
 	"start_url": "./",
 	"scope": "./",

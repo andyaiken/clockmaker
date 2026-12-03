@@ -85,5 +85,5 @@ export const useShortcuts = (handlers: ShortcutHandlers, enabled: boolean) => {
 
 // The night panel listens for these, so shortcuts can step through the night without reaching into it
 export type NightCommand = 'next' | 'previous' | 'show';
-export const NIGHT_COMMAND_EVENT = 'clockmaker-night-command';
+export const NIGHT_COMMAND_EVENT = 'grimwright-night-command';
 export const sendNightCommand = (command: NightCommand) => window.dispatchEvent(new CustomEvent<NightCommand>(NIGHT_COMMAND_EVENT, { detail: command }));

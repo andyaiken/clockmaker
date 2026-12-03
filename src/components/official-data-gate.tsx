@@ -69,7 +69,7 @@ export const OfficialDataGate = (props: Props) => {
 			return (
 				<div {...stylex.props(styles.page)}>
 					<div {...stylex.props(styles.message)}>
-						Clockmaker couldn't get the official character data it needs to start, including the night order. Check your connection and try again. Once loaded, the data is cached for offline use.
+						Grimwright couldn't get the official character data it needs to start, including the night order. Check your connection and try again. Once loaded, the data is cached for offline use.
 					</div>
 					<Button
 						type='primary'

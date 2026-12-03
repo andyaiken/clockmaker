@@ -142,7 +142,7 @@ export class PDFWriter {
 			const stream = add(`<< /Length ${content.length} >>\nstream\n${content}\nendstream`);
 			return add(`<< /Type /Page /Parent ${pagesRoot} 0 R /MediaBox [0 0 ${num(this.width)} ${num(this.height)}] /Resources << /Font << ${fonts} >> >> /Contents ${stream} 0 R >>`);
 		});
-		const info = add(`<< /Title (${encode(title)}) /Producer (Clockmaker) >>`);
+		const info = add(`<< /Title (${encode(title)}) /Producer (Grimwright) >>`);
 		objects[ catalog - 1 ] = `<< /Type /Catalog /Pages ${pagesRoot} 0 R >>`;
 		objects[ pagesRoot - 1 ] = `<< /Type /Pages /Kids [${pageRefs.map(p => `${p} 0 R`).join(' ')}] /Count ${pageRefs.length} >>`;
 

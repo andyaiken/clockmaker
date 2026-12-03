@@ -226,7 +226,7 @@ export class HomebrewCharacterLogic {
 		const meta = {
 			id: '_meta',
 			name: name,
-			...(character.isHomebrew ? { clockmaker: { characters: [ HomebrewCharacterLogic.toDefinition(character) ] } } : {})
+			...(character.isHomebrew ? { grimwright: { characters: [ HomebrewCharacterLogic.toDefinition(character) ] } } : {})
 		};
 		const entry = character.isHomebrew ? HomebrewCharacterLogic.toOfficial(character) : character.id;
 		return {
@@ -326,7 +326,7 @@ export class HomebrewCharacterLogic {
 		return character;
 	};
 
-	// Clockmaker's full definition of a character, for a shared script's _meta: everything the official format can't hold.
+	// Grimwright's full definition of a character, for a shared script's _meta: everything the official format can't hold.
 	// Its IDs are tidied to match the official entries.
 	static toDefinition = (character: Character): Character => {
 		return HomebrewCharacterLogic.remapIDs(Utility.copy(character), HomebrewCharacterLogic.tidyID);

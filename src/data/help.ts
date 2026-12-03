@@ -25,7 +25,7 @@ export const HelpContent: HelpSection[] = [
 	{
 		id: 'start',
 		title: 'Getting started',
-		intro: 'Clockmaker helps you run an in-person game of Blood on the Clocktower from an iPad, and lets you build homebrew scripts and characters.',
+		intro: 'Grimwright helps you run an in-person game of Blood on the Clocktower from an iPad, and lets you build homebrew scripts and characters.',
 		topics: [
 			{
 				id: 'home',
@@ -56,7 +56,7 @@ export const HelpContent: HelpSection[] = [
 			{
 				id: 'ipad',
 				title: 'On the iPad',
-				summary: 'Add Clockmaker to the Home Screen from Safari\'s share menu and it runs full screen, in landscape.',
+				summary: 'Add Grimwright to the Home Screen from Safari\'s share menu and it runs full screen, in landscape.',
 				tips: [
 					'Once it has been opened, it works without Wi-Fi.',
 					'While a game is open, the screen stays on.',
@@ -356,7 +356,7 @@ export const HelpContent: HelpSection[] = [
 				steps: [
 					'Use Scripts and Characters in the header to switch between the two libraries.',
 					'The search box filters the list by script name, author or character: type a character to find every script with them in. Choosing a script for a new game has the same search.',
-					'Share sends the script as a file to AirDrop, Messages or Files. It works in other Clocktower tools too; its homebrew characters come back in full when it\'s imported into Clockmaker.',
+					'Share sends the script as a file to AirDrop, Messages or Files. It works in other Clocktower tools too; its homebrew characters come back in full when it\'s imported into Grimwright.',
 					'Copy as homebrew makes an editable copy.'
 				],
 				screenshot: 'browse'
