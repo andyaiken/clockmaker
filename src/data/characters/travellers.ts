@@ -228,6 +228,26 @@ export const Travellers: Character[] = [
 		role: RoleType.Traveller
 	}),
 	Factory.createCharacter({
+		id: 'gnome',
+		role: RoleType.Traveller,
+		alerts: [
+			Factory.createAlert({
+				id: 'gnome_amigo',
+				events: [ 'nominated' ],
+				subject: { type: 'reminder', modifierID: 'gnome_amigo' },
+				text: 'This player is the Gnome\'s amigo: the Gnome may kill whoever nominated them.'
+			})
+		],
+		modifiers: [
+			Factory.createPlayerModifier({
+				id: 'gnome_amigo',
+				label: 'Amigo',
+				type: 'assigned',
+				text: 'A player who shares the Gnome\'s alignment, made known to everyone.'
+			})
+		]
+	}),
+	Factory.createCharacter({
 		id: 'gunslinger',
 		role: RoleType.Traveller
 	}),

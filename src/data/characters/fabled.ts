@@ -18,13 +18,26 @@ export const Fabled: Character[] = [
 				id: 'angel_something_bad',
 				label: 'Something bad',
 				type: 'assigned',
-				text: 'Most responsible for the death of a new player.'
+				text: 'Most to blame for a new player dying.'
 			})
 		]
 	}),
 	Factory.createCharacter({
 		id: 'buddhist',
 		role: RoleType.Fabled
+	}),
+	Factory.createCharacter({
+		id: 'deusexfiasco',
+		role: RoleType.Fabled,
+		modifiers: [
+			Factory.createPlayerModifier({
+				id: 'deus_ex_fiasco_whoopsie',
+				label: 'Whoopsie',
+				type: 'assigned',
+				text: 'Affected by a Storyteller mistake that has since been corrected and owned up to publicly.',
+				max: null
+			})
+		]
 	}),
 	Factory.createCharacter({
 		id: 'djinn',

@@ -460,7 +460,7 @@ export const Outsiders: Character[] = [
 				id: 'recluse_misregisters',
 				label: 'Misregisters',
 				type: 'self',
-				text: 'The Recluse might register as evil, and as a Minion or Demon, even if dead.',
+				text: 'The Recluse can register as evil and as a Minion or Demon, alive or dead.',
 				effects: [
 					Factory.createEffectCanRegisterAs({
 						id: 'recluse_misregisters_registers',

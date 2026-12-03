@@ -622,7 +622,7 @@ export const Townsfolk: Character[] = [
 		wakesOtherNights: [
 			Factory.createShowPlayerStorytellerAction({
 				id: 'farmer_other_1',
-				action: 'If the Farmer died tonight, wake a living good player and show them the Farmer token.'
+				action: 'If the Farmer died tonight, a living good player becomes the new Farmer: wake them and show them the Farmer token.'
 			})
 		]
 	}),
@@ -1209,7 +1209,7 @@ export const Townsfolk: Character[] = [
 				id: 'minstrel_minion',
 				events: [ 'execution' ],
 				subject: { type: 'is', role: RoleType.Minion },
-				text: 'If a Minion dies by execution, all other players (except Travellers) are drunk until dusk tomorrow.'
+				text: 'A Minion is being executed: if they die, everyone else apart from Travellers is drunk until tomorrow\'s dusk.'
 			})
 		],
 		modifiers: [
@@ -1217,7 +1217,7 @@ export const Townsfolk: Character[] = [
 				id: 'minstrel_everyone_drunk',
 				label: 'Everyone drunk',
 				type: 'self',
-				text: 'A Minion was executed: all other players (except Travellers) are drunk until dusk tomorrow.'
+				text: 'A Minion died by execution: everyone else apart from Travellers is drunk until tomorrow\'s dusk.'
 			})
 		]
 	}),
@@ -1917,7 +1917,7 @@ export const Townsfolk: Character[] = [
 			Factory.createBagModifier({
 				id: 'village_idiot_mod',
 				label: '',
-				text: '+0 to +2 Village Idiots. 1 of the extras is drunk',
+				text: 'Up to 2 extra Village Idiots, one of them drunk',
 				adjustments: [
 					Factory.createBagAdjustmentAddCharacter({
 						characterID: 'villageidiot',

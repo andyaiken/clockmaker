@@ -439,7 +439,7 @@ export const Demons: Character[] = [
 			Factory.createSeatingModifier({
 				id: 'lord_of_typhon_seating',
 				label: '',
-				text: 'Evil characters are in a line. You are in the middle.',
+				text: 'The evil players sit in an unbroken line, with the Lord of Typhon at its centre.',
 				requirements: [
 					Factory.createSeatingRequirementInLine({
 						types: [ AlignmentType.Evil ],

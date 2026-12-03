@@ -428,7 +428,7 @@ export const Minions: Character[] = [
 				label: 'Mad',
 				type: 'assigned',
 				expires: 'dusk',
-				text: 'Must be “mad” that the second player is evil, or one or both might die.',
+				text: 'Must be “mad” that the second player is evil; if not, either or both of them may die.',
 				effects: [
 					Factory.createEffectIsWoken({
 						id: 'harpy_mad_woken',
@@ -513,7 +513,7 @@ export const Minions: Character[] = [
 				id: 'mastermind_demon',
 				events: [ 'execution' ],
 				subject: { type: 'is', role: RoleType.Demon },
-				text: 'If the Demon is executed, play one more day. If a player is then executed, their team loses.'
+				text: 'If the Demon is executed, the game goes on for another day; whichever team has a player executed that day loses.'
 			})
 		],
 		modifiers: [
@@ -521,11 +521,11 @@ export const Minions: Character[] = [
 				id: 'mastermind_win_condition',
 				label: 'Win condition',
 				type: 'self',
-				text: 'If the Demon is executed, play one more day: if a player is then executed, their team loses.',
+				text: 'If the Demon is executed, the game goes on for another day; whichever team has a player executed that day loses.',
 				effects: [
 					Factory.createEffectHasWinCondition({
 						id: 'mastermind_win_condition_win',
-						text: 'If the Demon is executed, play one more day: if a player is then executed, their team loses.'
+						text: 'If the Demon is executed, the game goes on for another day; whichever team has a player executed that day loses.'
 					})
 				]
 			})
@@ -728,7 +728,7 @@ export const Minions: Character[] = [
 				id: 'spy_misregisters',
 				label: 'Misregisters',
 				type: 'self',
-				text: 'The Spy might register as good, and as a Townsfolk or Outsider, even if dead.',
+				text: 'The Spy can register as good and as a Townsfolk or Outsider, alive or dead.',
 				effects: [
 					Factory.createEffectCanRegisterAs({
 						id: 'spy_misregisters_registers',
@@ -949,13 +949,13 @@ export const Minions: Character[] = [
 		wakesFirstNight: [
 			Factory.createShowPlayerStorytellerAction({
 				id: 'xaan_first_1',
-				action: 'If tonight is night X, all Townsfolk are poisoned until dusk.'
+				action: 'On night X, every Townsfolk is poisoned until the next dusk.'
 			})
 		],
 		wakesOtherNights: [
 			Factory.createShowPlayerStorytellerAction({
 				id: 'xaan_other_1',
-				action: 'If tonight is night X, all Townsfolk are poisoned until dusk.'
+				action: 'On night X, every Townsfolk is poisoned until the next dusk.'
 			})
 		],
 		modifiers: [
