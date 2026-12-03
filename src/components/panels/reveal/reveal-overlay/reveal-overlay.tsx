@@ -1,21 +1,21 @@
 import * as stylex from '@stylexjs/stylex';
-import type { Reveal, RevealItem } from '../../../models/reveal';
+import type { Reveal, RevealItem } from '../../../../models/reveal.ts';
 import { useMemo, useState } from 'react';
-import { AlignmentType } from '../../../enums/alignment-type';
-import type { Character } from '../../../models/character';
-import { CharacterCard } from './reveal-overlay/character-card.tsx';
-import { CharacterLogic } from '../../../logic/character-logic';
-import { ColourLogic } from '../../../logic/colour-logic';
-import type { Game } from '../../../models/game';
-import { GameLogic } from '../../../logic/game-logic';
-import { GrimoirePanel } from '../game/grimoire/grimoire-panel.tsx';
-import { GrimoireViewLogic } from '../../../logic/grimoire-view-logic';
+import { AlignmentType } from '../../../../enums/alignment-type.ts';
+import type { Character } from '../../../../models/character.ts';
+import { CharacterCard } from './character-card.tsx';
+import { CharacterLogic } from '../../../../logic/character-logic.ts';
+import { ColourLogic } from '../../../../logic/colour-logic.ts';
+import type { Game } from '../../../../models/game.ts';
+import { GameLogic } from '../../../../logic/game-logic.ts';
+import { GrimoirePanel } from '../../game/grimoire/grimoire-panel.tsx';
+import { GrimoireViewLogic } from '../../../../logic/grimoire-view-logic.ts';
 import { Hand } from 'lucide-react';
-import { RevealMap } from './reveal-overlay/reveal-map.tsx';
-import type { RoleType } from '../../../enums/role-type';
-import { darkTheme } from '../../../themes';
-import { palette } from '../../../tokens.stylex';
-import { useSettings } from '../../../context/settings-context.ts';
+import { RevealMap } from './reveal-map.tsx';
+import type { RoleType } from '../../../../enums/role-type.ts';
+import { darkTheme } from '../../../../themes.ts';
+import { palette } from '../../../../tokens.stylex.ts';
+import { useSettings } from '../../../../context/settings-context.ts';
 
 interface Props {
 	game: Game;
@@ -213,9 +213,10 @@ export const RevealOverlay = (props: Props) => {
 			case 'you_are': {
 				const character = content.characterID ? findCharacter(content.characterID) : null;
 				// Their alignment goes on their card; without a character, it's shown on its own
-				return character
-					? getCharacter(character, 'standard', content.alignment)
-					: (content.alignment ? getTeam(content.alignment) : null);
+				return character ?
+					getCharacter(character, 'standard', content.alignment)
+					:
+					(content.alignment ? getTeam(content.alignment) : null);
 			}
 			case 'characters': {
 				// One character gets the full card; several are shown as a row of tiles
@@ -270,20 +271,22 @@ export const RevealOverlay = (props: Props) => {
 		>
 			{stage === 'before' ? <div {...stylex.props(styles.content)}>{getCover(`Hand the iPad to ${viewer?.name}`)}</div> : null}
 			{stage === 'after' ? <div {...stylex.props(styles.content)}>{getCover('Hand the iPad back to the Storyteller')}</div> : null}
-			{stage !== 'reveal'
-				? null :
-				<div {...stylex.props(styles.content)}>
-					<div {...stylex.props(styles.items)}>
-						{
-							props.reveal.items.map(item => (
-								<div key={item.id} {...stylex.props(styles.item)}>
-									{item.text ? <div {...stylex.props(styles.title)}>{item.text}</div> : null}
-									{getContent(item)}
-								</div>
-							))
-						}
+			{
+				stage === 'reveal' ?
+					<div {...stylex.props(styles.content)}>
+						<div {...stylex.props(styles.items)}>
+							{
+								props.reveal.items.map(item => (
+									<div key={item.id} {...stylex.props(styles.item)}>
+										{item.text ? <div {...stylex.props(styles.title)}>{item.text}</div> : null}
+										{getContent(item)}
+									</div>
+								))
+							}
+						</div>
 					</div>
-				</div>}
+					: null
+			}
 			<div {...stylex.props(styles.hint)}>{hints[ stage ]}</div>
 		</div>
 	);

@@ -19,25 +19,25 @@ export class RevealLogic {
 		ShowPlayerType.Alignment,
 		ShowPlayerType.YesNo,
 		ShowPlayerType.Number,
+		ShowPlayerType.Prompt,
+		ShowPlayerType.Grimoire,
 		ShowPlayerType.DemonIs,
 		ShowPlayerType.MinionsAre,
-		ShowPlayerType.BluffsAre,
-		ShowPlayerType.Grimoire,
-		ShowPlayerType.Prompt
+		ShowPlayerType.BluffsAre
 	];
 
 	// Turns a ShowPlayer template into a reveal item, filling in whatever the game state already tells us
 	// Returns null for steps that are never shown to a player
 	// The name of an ad hoc item type in the reveal builder
 	static getTypeLabel = (type: ShowPlayerType) => {
-		return type === ShowPlayerType.Prompt ? 'Text only' : type;
+		return type === ShowPlayerType.Prompt ? 'Text' : type;
 	};
 
 	// What kind of thing an item shows, eg 'Choose players'
 	static getItemLabel = (item: RevealItem) => {
 		switch (item.content.type) {
 			case 'none':
-				return 'Text only';
+				return 'Text';
 			case 'you_are':
 				return 'You are';
 			case 'characters':

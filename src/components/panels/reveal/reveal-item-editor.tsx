@@ -1,4 +1,3 @@
-import * as stylex from '@stylexjs/stylex';
 import type { RevealContent, RevealItem } from '../../../models/reveal';
 import { AlignmentType } from '../../../enums/alignment-type';
 import { Chips } from '../../controls/chips';
@@ -7,11 +6,11 @@ import { GameLogic } from '../../../logic/game-logic';
 import { RevealLogic } from '../../../logic/reveal-logic';
 import { RoleType } from '../../../enums/role-type';
 import { Segmented } from '../../controls/segmented';
+import { Spacer } from '../../controls/spacer';
 import { Stepper } from '../../controls/stepper';
 import { Text } from '../../controls/text';
 import { TextBox } from '../../controls/textbox';
 import { Utility } from '../../../utils/utility';
-import { space } from '../../../tokens.stylex';
 
 interface Props {
 	game: Game;
@@ -21,14 +20,6 @@ interface Props {
 	part?: 'all' | 'prompt' | 'answer';
 	onChange: (item: RevealItem) => void;
 }
-
-const styles = stylex.create({
-	editor: {
-		display: 'flex',
-		flexDirection: 'column',
-		gap: space.xs
-	}
-});
 
 export const RevealItemEditor = (props: Props) => {
 	const characters = GameLogic.getAvailableCharacters(props.game);
@@ -151,7 +142,7 @@ export const RevealItemEditor = (props: Props) => {
 	};
 
 	return (
-		<div {...stylex.props(styles.editor)}>
+		<Spacer>
 			{
 				props.part !== 'answer' ?
 					<TextBox
@@ -162,6 +153,6 @@ export const RevealItemEditor = (props: Props) => {
 					: null
 			}
 			{props.part !== 'prompt' ? getContentEditor() : null}
-		</div>
+		</Spacer>
 	);
 };

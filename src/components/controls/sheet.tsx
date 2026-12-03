@@ -7,6 +7,8 @@ import { X } from 'lucide-react';
 interface Props {
 	title: string;
 	children: ReactNode;
+	footer?: ReactNode;
+	wide?: boolean;
 	onClose: () => void;
 }
 
@@ -47,6 +49,9 @@ const styles = stylex.create({
 		animationDuration: '350ms',
 		animationTimingFunction: 'cubic-bezier(0.2, 0.8, 0.2, 1)'
 	},
+	wide: {
+		width: 'min(870px, 100%)'
+	},
 	header: {
 		display: 'flex',
 		alignItems: 'center',
@@ -66,6 +71,15 @@ const styles = stylex.create({
 		flex: '1 1 auto',
 		overflowY: 'auto',
 		padding: space.xl
+	},
+	footer: {
+		display: 'flex',
+		justifyContent: 'flex-end',
+		gap: space.sm,
+		padding: `${space.sm} ${space.xl}`,
+		borderTopWidth: '1px',
+		borderTopStyle: 'solid',
+		borderTopColor: palette.controlBorder
 	}
 });
 
@@ -81,8 +95,29 @@ export const Sheet = (props: Props) => {
 		const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
 		sheetRef.current?.focus();
 		const onKeyDown = (e: KeyboardEvent) => {
-			if (e.key === 'Escape') {
+			if (sheetRef.current?.closest('[inert]')) {
+				return;
+			}
+			if ((e.key === 'Escape') && !sheetRef.current?.querySelector('[role=dialog]')) {
 				onCloseRef.current();
+			}
+			if ((e.key === 'Tab') && sheetRef.current) {
+				const sheet = sheetRef.current;
+				const focusable = Array.from(sheet.querySelectorAll<HTMLElement>(
+					'button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])'
+				)).filter(element => element.tabIndex >= 0 && !element.closest('[inert]') && element.getClientRects().length > 0 && getComputedStyle(element).visibility !== 'hidden');
+				const first = focusable[0];
+				const last = focusable[focusable.length - 1];
+				if (!first || !last) {
+					e.preventDefault();
+					sheet.focus();
+				} else if (e.shiftKey && (document.activeElement === first || document.activeElement === sheet || !sheet.contains(document.activeElement))) {
+					e.preventDefault();
+					last.focus();
+				} else if (!e.shiftKey && (document.activeElement === last || !sheet.contains(document.activeElement))) {
+					e.preventDefault();
+					first.focus();
+				}
 			}
 		};
 		document.addEventListener('keydown', onKeyDown);
@@ -100,7 +135,7 @@ export const Sheet = (props: Props) => {
 				aria-modal='true'
 				aria-label={props.title}
 				tabIndex={-1}
-				{...stylex.props(styles.sheet)}
+				{...stylex.props(styles.sheet, props.wide && styles.wide)}
 				onClick={e => e.stopPropagation()}
 			>
 				<div {...stylex.props(styles.header)}>
@@ -110,6 +145,7 @@ export const Sheet = (props: Props) => {
 				<div {...stylex.props(styles.body)}>
 					{props.children}
 				</div>
+				{props.footer ? <footer {...stylex.props(styles.footer)}>{props.footer}</footer> : null}
 			</div>
 		</div>
 	);

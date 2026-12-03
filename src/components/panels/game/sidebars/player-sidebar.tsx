@@ -14,8 +14,6 @@ import { PhaseLogic } from '../../../../logic/phase-logic.ts';
 import type { Player } from '../../../../models/player.ts';
 import { PlayerRemindersPanel } from '../player-reminders-panel.tsx';
 import { PlayerState } from '../../../../enums/player-state.ts';
-import type { Reveal } from '../../../../models/reveal.ts';
-import { RevealBuilder } from '../../reveal/reveal-builder.tsx';
 import { RoleType } from '../../../../enums/role-type.ts';
 import { Segmented } from '../../../controls/segmented.tsx';
 import { Spacer } from '../../../controls/spacer.tsx';
@@ -27,7 +25,6 @@ interface Props {
 	game: Game;
 	player: Player;
 	onChange: (game: Game) => void;
-	onShowReveal: (reveal: Reveal) => void;
 }
 
 // Everything about one player: their character, editing them, their reminders and showing them things
@@ -79,10 +76,20 @@ export const PlayerSidebar = (props: Props) => {
 					/>
 					<Text>State</Text>
 					<Segmented
+						block={true}
 						options={[
-							{ id: PlayerState.Alive, label: 'Alive' },
-							{ id: PlayerState.DeadWithGhostVote, label: 'Dead, ghost vote' },
-							{ id: PlayerState.DeadWithoutGhostVote, label: 'Dead, vote used' }
+							{
+								id: PlayerState.Alive,
+								label: <Text>Alive</Text>
+							},
+							{
+								id: PlayerState.DeadWithGhostVote,
+								label: <div><Text>Dead</Text><Text type='dimmed'>ghost vote</Text></div>
+							},
+							{
+								id: PlayerState.DeadWithoutGhostVote,
+								label: <div><Text>Dead</Text><Text type='dimmed'>vote used</Text></div>
+							}
 						]}
 						selectedID={pendingDeath?.state ?? player.state}
 						onChange={id => {
@@ -115,10 +122,10 @@ export const PlayerSidebar = (props: Props) => {
 							: null
 					}
 					<Text>Seat</Text>
+					<Button icon={ArrowUpToLine} label='Put at top' disabled={props.game.players.indexOf(player) === (props.game.topSeat ?? 0)} onClick={() => props.onChange({ ...props.game, topSeat: props.game.players.indexOf(player) })} />
 					<Spacer orientation='horizontal'>
-						<Button icon={RotateCcw} label='Move anticlockwise' disabled={props.game.players.length < 2} onClick={() => props.onChange(PhaseLogic.movePlayer(props.game, player.id, 'anticlockwise'))} />
-						<Button icon={RotateCw} label='Move clockwise' disabled={props.game.players.length < 2} onClick={() => props.onChange(PhaseLogic.movePlayer(props.game, player.id, 'clockwise'))} />
-						<Button icon={ArrowUpToLine} label='Put at top' disabled={props.game.players.indexOf(player) === (props.game.topSeat ?? 0)} onClick={() => props.onChange({ ...props.game, topSeat: props.game.players.indexOf(player) })} />
+						<Button icon={RotateCcw} label='Swap left' disabled={props.game.players.length < 2} onClick={() => props.onChange(PhaseLogic.movePlayer(props.game, player.id, 'anticlockwise'))} />
+						<Button icon={RotateCw} label='Swap right' disabled={props.game.players.length < 2} onClick={() => props.onChange(PhaseLogic.movePlayer(props.game, player.id, 'clockwise'))} />
 					</Spacer>
 				</Spacer>
 			</Expander>
@@ -146,10 +153,6 @@ export const PlayerSidebar = (props: Props) => {
 			}
 			<Divider />
 			<PlayerRemindersPanel game={props.game} player={player} onChange={props.onChange} />
-			<Divider />
-			<Expander label='Show to player'>
-				<RevealBuilder key={player.id} game={props.game} player={player} onShow={props.onShowReveal} />
-			</Expander>
 		</Spacer>
 	);
 };

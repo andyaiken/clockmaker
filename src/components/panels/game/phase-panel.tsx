@@ -28,6 +28,7 @@ interface Props {
 	onSetupSelectionChange: (selection: SetupSelection | null) => void;
 	onChange: (game: Game) => void;
 	onShowReveal: (reveal: Reveal) => void;
+	onOpenRevealBuilder: () => void;
 	onHighlightPlayersChange: (playerIDs: string[]) => void;
 	dayAction: DayAction | null;
 	onDayActionChange: (action: DayAction | null) => void;
@@ -172,7 +173,7 @@ export const PhasePanel = (props: Props) => {
 							number={number}
 							suggestion={suggestion}
 							onChange={props.onChange}
-							onShowReveal={props.onShowReveal}
+							onOpenRevealBuilder={props.onOpenRevealBuilder}
 						/>
 						:
 						<Button type={suggestion ? 'default' : 'primary'} block={true} label={`End Day ${number}`} onClick={() => props.onChange(PhaseLogic.endDay(props.game))} />

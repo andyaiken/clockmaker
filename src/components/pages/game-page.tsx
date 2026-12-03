@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
-import { ChevronLeft, EyeOff, X } from 'lucide-react';
+import { ChevronLeft, EyeOff, Presentation, X } from 'lucide-react';
 import { TopBar, gameSidebarPanelTitles } from '../panels/game/top-bar';
 import { font, palette, radius, space } from '../../tokens.stylex';
 import { sendNightCommand, useShortcuts } from '../../hooks/use-shortcuts';
@@ -24,7 +24,8 @@ import { PhasePanel } from '../panels/game/phase-panel';
 import { PhaseType } from '../../enums/phase-type';
 import { PlayerSidebar } from '../panels/game/sidebars/player-sidebar';
 import type { Reveal } from '../../models/reveal';
-import { RevealOverlay } from '../panels/reveal/reveal-overlay';
+import { RevealBuilder } from '../panels/reveal/reveal-builder';
+import { RevealOverlay } from '../panels/reveal/reveal-overlay/reveal-overlay';
 import { ScriptSidebar } from '../panels/game/sidebars/script-sidebar';
 import { SeatMenu } from '../panels/game/seat-menu';
 import type { SeatPick } from '../../models/seat-pick';
@@ -165,6 +166,7 @@ export const GamePage = (props: Props) => {
 	const [ highlightedPlayerIDs, setHighlightedPlayerIDs ] = useState<string[]>([]);
 	const [ setupSelection, setSetupSelection ] = useState<SetupSelection | null>(null);
 	const [ reveal, setReveal ] = useState<Reveal | null>(null);
+	const [ revealBuilder, setRevealBuilder ] = useState<{ playerID: string | null } | null>(null);
 	const [ privacy, setPrivacy ] = useState(false);
 	const [ view, setView ] = useState<GrimoireView>('characters');
 	const [ timer, setTimer ] = useState<DayTimer>({ duration: 5 * 60, endsAt: null });
@@ -209,6 +211,7 @@ export const GamePage = (props: Props) => {
 				setPrivacy(true);
 				setSelectedPlayerID(null);
 				setSidebarPanel(null);
+				setRevealBuilder(null);
 			}
 		};
 		document.addEventListener('visibilitychange', onVisibility);
@@ -267,7 +270,18 @@ export const GamePage = (props: Props) => {
 				setTapRequest(current => ({ index: value - 1, n: (current?.n ?? 0) + 1 }));
 			}
 		}
-	}, !!live && !privacy && !reveal && (sidebarPanel !== 'shortcuts'));
+	}, !!live && !privacy && !reveal && !revealBuilder && (sidebarPanel !== 'shortcuts'));
+
+	useShortcuts({
+		keys: {
+			p: () => {
+				setPrivacy(true);
+				setSelectedPlayerID(null);
+				setSidebarPanel(null);
+				setRevealBuilder(null);
+			}
+		}
+	}, !!live && !privacy && !reveal && !!revealBuilder);
 
 	useEffect(() => {
 		if (sidebarPanel !== 'shortcuts') {
@@ -295,6 +309,7 @@ export const GamePage = (props: Props) => {
 	// The phase tint behind the circle: night or day, if it's on
 	const getTint = (phase: PhaseType) => settings.phaseTint ? (phase === PhaseType.Night ? 'night' : (phase === PhaseType.Day ? 'day' : null)) : null;
 	const selectedPlayer = GameLogic.findPlayer(game, selectedPlayerID);
+	const revealPlayer = revealBuilder?.playerID ? GameLogic.findPlayer(game, revealBuilder.playerID) : null;
 	const snapshots = HistoryLogic.getSnapshots(game);
 	const lookBack = snapshots.find(s => HistoryLogic.getPhaseKey(s.phase) === lookBackKey) ?? null;
 	const onLookBackChange = (key: string | null) => {
@@ -451,6 +466,7 @@ export const GamePage = (props: Props) => {
 							}}
 							onChange={props.onChange}
 							onShowReveal={setReveal}
+							onOpenRevealBuilder={() => setRevealBuilder({ playerID: null })}
 							onHighlightPlayersChange={setHighlightedPlayerIDs}
 							dayAction={dayAction}
 							timer={timer}
@@ -482,12 +498,12 @@ export const GamePage = (props: Props) => {
 									<div {...stylex.props(styles.inspectorHeader)}>
 										<div {...stylex.props(styles.inspectorTitle)}>
 											<Text type='h2'>{selectedPlayer.name}</Text>
-											<Text type='dimmed'>Seat {game.players.indexOf(selectedPlayer) + 1}</Text>
 										</div>
+										<Button type='quiet' icon={Presentation} iconOnly={true} label='Show to player' onClick={() => setRevealBuilder({ playerID: selectedPlayer.id })} />
 										<Button type='quiet' icon={X} iconOnly={true} label='Close' onClick={() => setSelectedPlayerID(null)} />
 									</div>
 									<div {...stylex.props(styles.inspectorBody)}>
-										<PlayerSidebar key={selectedPlayer.id} game={game} player={selectedPlayer} onChange={props.onChange} onShowReveal={setReveal} />
+										<PlayerSidebar key={selectedPlayer.id} game={game} player={selectedPlayer} onChange={props.onChange} />
 									</div>
 								</div>
 								: null
@@ -507,11 +523,29 @@ export const GamePage = (props: Props) => {
 							setSidebarPanel(null);
 							setSelectedPlayerID(seatMenu.playerID);
 						}}
+						onShowToPlayer={() => setRevealBuilder({ playerID: seatMenu.playerID })}
 						onClose={() => setSeatMenu(null)}
 					/>
 					: null
 			}
-			{reveal ? <RevealOverlay game={game} reveal={reveal} onClose={() => setReveal(null)} /> : null}
+			{
+				revealBuilder && (revealBuilder.playerID === null || revealPlayer) ?
+					<div inert={!!reveal} aria-hidden={!!reveal}>
+						<RevealBuilder
+							game={game}
+							player={revealPlayer ?? undefined}
+							title={revealPlayer ? `Show to ${revealPlayer.name}` : 'Show to group'}
+							onClose={() => setRevealBuilder(null)}
+							onShow={setReveal}
+						/>
+					</div>
+					: null
+			}
+			{
+				reveal ?
+					<RevealOverlay game={game} reveal={reveal} onClose={() => setReveal(null)} />
+					: null
+			}
 		</div>
 	);
 };

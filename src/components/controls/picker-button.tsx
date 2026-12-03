@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from './button';
 import { ChevronDown } from 'lucide-react';
 import { ListPicker } from './list-picker';
@@ -12,7 +12,8 @@ interface Props {
 	// Read out by VoiceOver when the list opens
 	title: string;
 	icon?: LucideIcon;
-	options: { id: string, label: string }[];
+	iconOnly?: boolean;
+	options: { id: string, label: ReactNode }[];
 	selectedID: string | null;
 	disabled?: boolean;
 	layout?: 'column' | 'compact-grid';
@@ -21,7 +22,7 @@ interface Props {
 
 const styles = stylex.create({
 	list: {
-		width: '300px',
+		width: 'min(300px, calc(100vw - 56px))',
 		maxHeight: '360px',
 		overflowY: 'auto'
 	}
@@ -44,7 +45,7 @@ export const PickerButton = (props: Props) => {
 		<Popover
 			open={open}
 			label={props.title}
-			anchor={<Button icon={props.icon ?? ChevronDown} label={props.label} disabled={props.disabled} onClick={() => setOpen(value => !value)} />}
+			anchor={<Button icon={props.icon ?? ChevronDown} iconOnly={props.iconOnly} label={props.label} disabled={props.disabled} onClick={() => setOpen(value => !value)} />}
 			onClose={close}
 		>
 			<div ref={list} {...stylex.props(styles.list)}>

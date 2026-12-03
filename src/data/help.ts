@@ -145,7 +145,7 @@ export const HelpContent: HelpSection[] = [
 				steps: [
 					'Edit: change their name, character, team or state, or move their seat.',
 					'Reminders: see what\'s on them, remove one, or add one.',
-					'Show to player: build a reveal for them.',
+					'Show to player: tap the presentation icon in the header to open the reveal builder for them.',
 					'Close it with ✕ or Esc.'
 				],
 				screenshot: 'inspector'
@@ -153,7 +153,7 @@ export const HelpContent: HelpSection[] = [
 			{
 				id: 'long-press',
 				title: 'Quick actions',
-				summary: 'Hold a seat for a moment for quick actions: mark them dead or alive, put them at the top, or open their details.',
+				summary: 'Hold a seat for a moment for quick actions: mark them dead or alive, put them at the top, show them something, or open their details.',
 				screenshot: 'seat-menu'
 			},
 			{
@@ -289,9 +289,10 @@ export const HelpContent: HelpSection[] = [
 			{
 				id: 'reveal',
 				title: 'Reveals',
-				summary: 'Night steps open reveals with Show. To show a player something at any other time, tap their seat and use "Show to player".',
+				summary: 'Night steps open reveals with Show. To show a player something at any other time, tap their seat and then the presentation icon in the player details header.',
 				tips: [
-					'Choose what to show, fill in its details, then tap Show. Each custom reveal shows one item.',
+					'The builder opens over the game with the first type selected. Choose another from the horizontal row or ⋯, fill in its details, then tap Show at the bottom. Each custom reveal shows one item. Close the builder with ✕, Escape or a tap outside it.',
+					'During the night, use Reveal beside End Night to build a reveal for the group.',
 					'When a reveal names players, it shows a map of the table with their seats lit and the viewer\'s own seat at the bottom, marked "You".',
 					'Tap anywhere to close it. With the hand-over screen on, it starts and ends with a cover.'
 				],

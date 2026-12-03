@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
-import { ArrowUpToLine, HeartPulse, PanelRightOpen, Skull } from 'lucide-react';
+import { ArrowUpToLine, HeartPulse, PanelRightOpen, Presentation, Skull } from 'lucide-react';
 import { AlertLogic } from '../../../logic/alert-logic';
 import { Button } from '../../controls/button';
 import { Callout } from '../../controls/callout';
@@ -20,6 +20,7 @@ interface Props {
 	y: number;
 	onChange: (game: Game) => void;
 	onDetails: () => void;
+	onShowToPlayer: () => void;
 	onClose: () => void;
 }
 
@@ -79,8 +80,19 @@ export const SeatMenu = (props: Props) => {
 			<Button type='quiet' icon={ArrowUpToLine} label='Put at top' block={true} alignStart={true} disabled={index === (props.game.topSeat ?? 0)} onClick={() => act({ ...props.game, topSeat: index })} />
 			<Button
 				type='quiet'
+				icon={Presentation}
+				label='Show to player'
+				block={true}
+				alignStart={true}
+				onClick={() => {
+					props.onShowToPlayer();
+					props.onClose();
+				}}
+			/>
+			<Button
+				type='quiet'
 				icon={PanelRightOpen}
-				label='Details, reminders and reveals'
+				label='Details'
 				block={true}
 				alignStart={true}
 				onClick={() => {
@@ -106,7 +118,7 @@ export const SeatMenu = (props: Props) => {
 		<Popover open={true} at={{ x: props.x, y: props.y }} menu={true} label={`${props.player.name}, seat ${index + 1}`} onClose={props.onClose}>
 			<div {...stylex.props(styles.title)}>
 				<Text type='h3'>{props.player.name}</Text>
-				<Text type='dimmed'>Seat {index + 1}{props.player.character ? ` · ${props.player.character.name}` : ''}</Text>
+				{props.player.character ? <Text type='dimmed'>{props.player.character.name}</Text> : null}
 			</div>
 			{alerts ? confirm : actions}
 		</Popover>

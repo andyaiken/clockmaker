@@ -9,6 +9,7 @@
 // To add a screenshot: give a Help topic a `screenshot` id in src/data/help.ts, then take a picture with that id below.
 
 import { mkdir } from 'node:fs/promises';
+import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { createServer } from 'vite';
@@ -127,6 +128,43 @@ const main = async () => {
 		await page.goto(url);
 		await page.waitForSelector('text=Clockmaker');
 
+		// Exercise both overflow modes independently of the reveal builder.
+		await page.evaluate(async () => {
+			const fixture = await import(new URL('scripts/segmented-test-fixture.tsx', document.baseURI).href);
+			window.closeSegmentedTestFixture = fixture.mountSegmentedTestFixture();
+		});
+		const menuTest = page.locator('#segmented-menu-test');
+		const menuRadioGroup = menuTest.getByRole('radiogroup', { name: 'Menu test' });
+		await menuRadioGroup.waitFor();
+		assert.equal(await menuRadioGroup.getByRole('radio').count(), 5);
+		assert.equal(await menuTest.getByRole('button').count(), 0);
+		await menuTest.evaluate(element => { element.style.width = '200px'; });
+		await page.waitForFunction(() => document.querySelectorAll('#segmented-menu-test [role=radio]').length < 5);
+		await menuTest.getByRole('button').click();
+		const testMenu = menuTest.getByRole('dialog');
+		await testMenu.getByRole('radio', { name: 'Epsilon' }).click();
+		await menuTest.getByRole('button').click();
+		assert.equal(await testMenu.getByRole('radio', { name: 'Epsilon' }).getAttribute('aria-checked'), 'true');
+		await menuTest.evaluate(element => { element.style.width = '600px'; });
+		await page.waitForFunction(() => document.querySelectorAll('#segmented-menu-test [aria-label="Menu test"] [role=radio]').length === 5);
+		assert.equal(await menuTest.getByRole('button').count(), 0);
+		assert.equal(await menuRadioGroup.getByRole('radio', { name: 'Epsilon' }).getAttribute('aria-checked'), 'true');
+		assert.equal(await page.evaluate(() => document.activeElement?.textContent?.trim()), 'Epsilon');
+		await menuTest.evaluate(element => { element.style.width = '200px'; });
+		await page.waitForFunction(() => document.querySelectorAll('#segmented-menu-test [aria-label="Menu test"] [role=radio]').length < 5);
+		assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('aria-label')), 'Epsilon selected');
+		await page.setViewportSize({ width: 320, height: 820 });
+		await menuTest.getByRole('button').click();
+		const popupBounds = await testMenu.boundingBox();
+		assert.ok(popupBounds && popupBounds.x >= 0 && popupBounds.x + popupBounds.width <= 320);
+		assert.equal(await testMenu.getByRole('radio', { name: 'Epsilon' }).getAttribute('aria-checked'), 'true');
+		await page.keyboard.press('Escape');
+		await page.setViewportSize({ width: 1180, height: 820 });
+		const scrollTest = page.getByRole('radiogroup', { name: 'Scroll test' });
+		assert.equal(await scrollTest.getByRole('radio').count(), 5);
+		assert.equal(await scrollTest.evaluate(element => element.scrollWidth > element.clientWidth), true);
+		await page.evaluate(() => window.closeSegmentedTestFixture());
+
 		// Settings
 		await run(() => help.click('Settings'));
 		await shot('settings', sheet);
@@ -185,6 +223,138 @@ const main = async () => {
 			}
 			await help.click('Begin Game');
 		}, TABLE);
+
+		// A new builder starts with its first type selected and keeps Show in the footer.
+		await page.getByRole('button', { name: 'Reveal', exact: true }).click();
+		const groupBuilder = page.getByRole('dialog', { name: 'Show to group' });
+		await groupBuilder.waitFor();
+		const revealTypes = groupBuilder.getByRole('radiogroup', { name: 'Choose what to show' });
+		const types = revealTypes.getByRole('radio');
+		assert.equal(await revealTypes.getByRole('radio', { name: 'You Are' }).getAttribute('aria-checked'), 'true');
+		assert.equal(await groupBuilder.getByRole('heading', { name: 'Show to group · You Are' }).count(), 1);
+		assert.equal(await groupBuilder.getByPlaceholder('Text shown to the player').inputValue(), 'You are');
+		assert.equal(await groupBuilder.getByRole('button', { name: 'Cancel' }).count(), 0);
+		assert.equal(await groupBuilder.locator('footer').getByRole('button', { name: 'Show', exact: true }).count(), 1);
+		const wideCount = await types.count();
+		const layout = await revealTypes.evaluate(element => ({
+			clientWidth: element.clientWidth,
+			scrollWidth: element.scrollWidth,
+			rows: new Set(Array.from(element.querySelectorAll('[role=radio]'), option => option.getBoundingClientRect().top)).size
+		}));
+		assert.ok(layout.scrollWidth <= layout.clientWidth, `Wide selector overflows: ${JSON.stringify(layout)}`);
+		assert.equal(layout.rows, 1);
+		await page.setViewportSize({ width: 430, height: 820 });
+		await page.waitForFunction(count => document.querySelectorAll('[aria-label="Choose what to show"] [role=radio]').length < count, wideCount);
+		const narrowCount = await types.count();
+		const narrowLayout = await revealTypes.evaluate(element => ({ scrollWidth: element.scrollWidth, clientWidth: element.clientWidth }));
+		assert.ok(narrowCount > 0 && narrowCount < wideCount);
+		assert.ok(narrowLayout.scrollWidth <= narrowLayout.clientWidth);
+		const typeRow = revealTypes.locator('../..');
+		const overflowButton = typeRow.getByRole('button');
+		await overflowButton.click();
+		const moreTypes = typeRow.getByRole('dialog');
+		const chooseRevealType = async name => {
+			const visible = revealTypes.getByRole('radio', { name: name, exact: true });
+			if (await visible.count()) {
+				await visible.click();
+			} else {
+				await overflowButton.click();
+				await moreTypes.getByRole('radio', { name: name, exact: true }).click();
+			}
+		};
+		assert.equal(await moreTypes.getByRole('radio').count(), 12 - narrowCount);
+		await moreTypes.getByRole('radio', { name: 'Text', exact: true }).click();
+		assert.equal(await groupBuilder.getByRole('heading', { name: 'Show to group · Text' }).count(), 1);
+		await groupBuilder.getByPlaceholder('Text shown to the player').fill('A custom message');
+		await page.setViewportSize({ width: 1180, height: 820 });
+		await page.waitForFunction(count => document.querySelectorAll('[aria-label="Choose what to show"] [role=radio]').length === count, wideCount);
+		assert.equal(await revealTypes.getByRole('radio', { name: 'Text', exact: true }).getAttribute('aria-checked'), 'true');
+		assert.equal(await groupBuilder.getByPlaceholder('Text shown to the player').inputValue(), 'A custom message');
+		const builderBody = groupBuilder.locator(':scope > div').nth(1);
+		const textHeight = (await builderBody.boundingBox()).height;
+		assert.ok(textHeight >= 400, `Builder content is only ${textHeight}px tall`);
+		await chooseRevealType('Number');
+		assert.equal((await builderBody.boundingBox()).height, textHeight);
+		await chooseRevealType('Text');
+		assert.equal((await builderBody.boundingBox()).height, textHeight);
+		await revealTypes.getByRole('radio', { name: 'Text', exact: true }).focus();
+		await page.setViewportSize({ width: 430, height: 820 });
+		await page.waitForFunction(count => document.querySelectorAll('[aria-label="Choose what to show"] [role=radio]').length < count, wideCount);
+		assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('aria-label')), 'Text selected');
+		await overflowButton.click();
+		assert.equal(await moreTypes.getByRole('radio', { name: 'Text', exact: true }).getAttribute('aria-checked'), 'true');
+		await page.keyboard.press('Escape');
+		await page.setViewportSize({ width: 1180, height: 820 });
+		await page.waitForFunction(count => document.querySelectorAll('[aria-label="Choose what to show"] [role=radio]').length === count, wideCount);
+		await groupBuilder.focus();
+		await page.keyboard.press('Space');
+		assert.equal(await page.getByRole('dialog', { name: 'Shown to player' }).count(), 0);
+		await chooseRevealType('Demon Is');
+		assert.equal(await groupBuilder.getByRole('heading', { name: 'Show to group · Demon Is' }).count(), 1);
+		assert.equal(await groupBuilder.getByPlaceholder('Text shown to the player').inputValue(), 'Your Demon is');
+		assert.equal(await groupBuilder.getByRole('button', { name: /Esme/ }).getAttribute('aria-pressed'), 'true');
+		await groupBuilder.getByPlaceholder('Text shown to the player').fill('A custom Demon');
+		await revealTypes.getByRole('radio', { name: 'Number', exact: true }).click();
+		await chooseRevealType('Demon Is');
+		assert.equal(await groupBuilder.getByPlaceholder('Text shown to the player').inputValue(), 'A custom Demon');
+		await chooseRevealType('Minions Are');
+		assert.equal(await groupBuilder.getByPlaceholder('Text shown to the player').inputValue(), 'Your Minions are');
+		assert.equal(await groupBuilder.getByRole('button', { name: /Basil/ }).getAttribute('aria-pressed'), 'true');
+		await chooseRevealType('Bluffs Are');
+		assert.equal(await groupBuilder.getByPlaceholder('Text shown to the player').inputValue(), 'These characters are not in play');
+		for (const bluff of [ 'Chef', 'Virgin', 'Saint' ]) {
+			assert.equal(await groupBuilder.getByRole('button', { name: bluff, exact: true }).getAttribute('aria-pressed'), 'true');
+		}
+		await page.setViewportSize({ width: 1180, height: 320 });
+		await revealTypes.getByRole('radio', { name: 'Character', exact: true }).click();
+		const footerBefore = await groupBuilder.locator('footer').boundingBox();
+		const scroll = await builderBody.evaluate(element => {
+			element.scrollTop = element.scrollHeight;
+			return { top: element.scrollTop, client: element.clientHeight, height: element.scrollHeight };
+		});
+		const footerAfter = await groupBuilder.locator('footer').boundingBox();
+		assert.ok(scroll.height > scroll.client && scroll.top > 0);
+		assert.equal(footerBefore.y, footerAfter.y);
+		await page.setViewportSize({ width: 1180, height: 820 });
+		await revealTypes.getByRole('radio', { name: 'Number', exact: true }).click();
+		await groupBuilder.getByRole('button', { name: 'More number' }).click();
+		await groupBuilder.getByPlaceholder('Text shown to the player').fill('A custom number');
+		await revealTypes.getByRole('radio', { name: 'Number', exact: true }).focus();
+		await page.keyboard.press('ArrowRight');
+		assert.equal(await revealTypes.getByRole('radio', { name: 'Text', exact: true }).getAttribute('aria-checked'), 'true');
+		await page.keyboard.press('ArrowLeft');
+		assert.equal(await revealTypes.getByRole('radio', { name: 'Number', exact: true }).getAttribute('aria-checked'), 'true');
+		await revealTypes.getByRole('radio', { name: 'Player', exact: true }).click();
+		await revealTypes.getByRole('radio', { name: 'Number', exact: true }).click();
+		assert.equal(await groupBuilder.getByPlaceholder('Text shown to the player').inputValue(), 'A custom number');
+		assert.equal(await groupBuilder.getByRole('group', { name: 'Number' }).locator('output').textContent(), '1');
+		await groupBuilder.locator('footer').getByRole('button', { name: 'Show', exact: true }).click();
+		const groupReveal = page.getByRole('dialog', { name: 'Shown to player' });
+		assert.equal(await groupReveal.getByText('1', { exact: true }).count(), 1);
+		assert.equal(await groupBuilder.count(), 0);
+		await page.keyboard.press('Escape');
+		assert.equal(await groupReveal.isVisible(), true);
+		await groupReveal.click();
+		assert.equal(await groupBuilder.isVisible(), true);
+		await page.keyboard.press('Escape');
+		assert.equal(await groupBuilder.count(), 0);
+		assert.equal(await page.evaluate(() => document.activeElement?.textContent?.trim()), 'Reveal');
+		await page.getByRole('button', { name: 'Reveal', exact: true }).click();
+		assert.equal(await revealTypes.getByRole('radio', { name: 'You Are' }).getAttribute('aria-checked'), 'true');
+		await groupBuilder.locator('footer').getByRole('button', { name: 'Show', exact: true }).click();
+		assert.equal(await groupReveal.getByText('You are', { exact: true }).count(), 1);
+		await groupReveal.click();
+		assert.equal(await groupBuilder.isVisible(), true);
+		await page.mouse.click(5, 5);
+		assert.equal(await groupBuilder.count(), 0);
+		await page.getByRole('button', { name: 'Reveal', exact: true }).click();
+		await page.keyboard.press('p');
+		assert.equal(await groupBuilder.count(), 0);
+		const unhide = page.getByRole('button', { name: 'Hold to show' });
+		await unhide.hover();
+		await page.mouse.down();
+		await page.waitForTimeout(1100);
+		await page.mouse.up();
 
 		// Night 1: the Poisoner chooses, then the Fortune Teller
 		await run(() => help.radio('Poisoner'));
@@ -285,10 +455,21 @@ const main = async () => {
 		await run(async () => {
 			await help.click('Back to now');
 			await help.tapSeat('Dev');
-			[ ...document.querySelectorAll('button') ].find(b => b.textContent.trim().startsWith('Show to player')).click();
-			await help.wait(150);
-			await help.click('Choose what to show');
-			await help.radio('Player');
+		});
+		const playerSidebar = page.getByRole('region', { name: 'Dev, seat 4' });
+		const playerHeader = playerSidebar.locator(':scope > div').first();
+		const showToPlayer = playerHeader.getByRole('button', { name: 'Show to player' });
+		assert.equal(await showToPlayer.textContent(), '');
+		assert.equal(await playerHeader.getByRole('button', { name: 'Close' }).count(), 1);
+		assert.equal(await playerSidebar.getByRole('button', { name: 'Show to player' }).count(), 1);
+		await showToPlayer.click();
+		const playerBuilder = page.getByRole('dialog', { name: 'Show to seat 4 (Dev)' });
+		const playerTypes = playerBuilder.getByRole('radiogroup', { name: 'Choose what to show' });
+		assert.equal(await playerTypes.getByRole('radio', { name: 'You Are' }).getAttribute('aria-checked'), 'true');
+		assert.equal(await playerBuilder.getByRole('heading', { name: 'Show to seat 4 (Dev) · You Are' }).count(), 1);
+		assert.equal(await playerBuilder.getByRole('button', { name: 'Washerwoman', exact: true }).getAttribute('aria-pressed'), 'true');
+		await playerTypes.getByRole('radio', { name: 'Player', exact: true }).click();
+		await run(async () => {
 			const esme = [ ...document.querySelectorAll('button[aria-pressed]') ].find(b => b.innerText.split('\n').some(line => line.trim() === 'Esme'));
 			if (!esme) {
 				throw new Error('No player option: Esme');
@@ -298,8 +479,13 @@ const main = async () => {
 			await help.click('Show');
 		});
 		await shot('reveal');
+		const playerReveal = page.getByRole('dialog', { name: 'Shown to player' });
+		assert.ok(await playerReveal.getByText('Esme', { exact: true }).count() > 0);
+		assert.ok(await playerReveal.getByText('You', { exact: true }).count() > 0);
+		await run(() => help.closeReveal());
+		assert.equal(await playerBuilder.isVisible(), true);
+		await playerBuilder.getByRole('button', { name: 'Close' }).click();
 		await run(async () => {
-			await help.closeReveal();
 			await help.click('Close');
 			await help.click('Script');
 		});
