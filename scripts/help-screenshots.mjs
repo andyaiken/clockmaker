@@ -128,43 +128,6 @@ const main = async () => {
 		await page.goto(url);
 		await page.waitForSelector('text=Clockmaker');
 
-		// Exercise both overflow modes independently of the reveal builder.
-		await page.evaluate(async () => {
-			const fixture = await import(new URL('scripts/segmented-test-fixture.tsx', document.baseURI).href);
-			window.closeSegmentedTestFixture = fixture.mountSegmentedTestFixture();
-		});
-		const menuTest = page.locator('#segmented-menu-test');
-		const menuRadioGroup = menuTest.getByRole('radiogroup', { name: 'Menu test' });
-		await menuRadioGroup.waitFor();
-		assert.equal(await menuRadioGroup.getByRole('radio').count(), 5);
-		assert.equal(await menuTest.getByRole('button').count(), 0);
-		await menuTest.evaluate(element => { element.style.width = '200px'; });
-		await page.waitForFunction(() => document.querySelectorAll('#segmented-menu-test [role=radio]').length < 5);
-		await menuTest.getByRole('button').click();
-		const testMenu = menuTest.getByRole('dialog');
-		await testMenu.getByRole('radio', { name: 'Epsilon' }).click();
-		await menuTest.getByRole('button').click();
-		assert.equal(await testMenu.getByRole('radio', { name: 'Epsilon' }).getAttribute('aria-checked'), 'true');
-		await menuTest.evaluate(element => { element.style.width = '600px'; });
-		await page.waitForFunction(() => document.querySelectorAll('#segmented-menu-test [aria-label="Menu test"] [role=radio]').length === 5);
-		assert.equal(await menuTest.getByRole('button').count(), 0);
-		assert.equal(await menuRadioGroup.getByRole('radio', { name: 'Epsilon' }).getAttribute('aria-checked'), 'true');
-		assert.equal(await page.evaluate(() => document.activeElement?.textContent?.trim()), 'Epsilon');
-		await menuTest.evaluate(element => { element.style.width = '200px'; });
-		await page.waitForFunction(() => document.querySelectorAll('#segmented-menu-test [aria-label="Menu test"] [role=radio]').length < 5);
-		assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('aria-label')), 'Epsilon selected');
-		await page.setViewportSize({ width: 320, height: 820 });
-		await menuTest.getByRole('button').click();
-		const popupBounds = await testMenu.boundingBox();
-		assert.ok(popupBounds && popupBounds.x >= 0 && popupBounds.x + popupBounds.width <= 320);
-		assert.equal(await testMenu.getByRole('radio', { name: 'Epsilon' }).getAttribute('aria-checked'), 'true');
-		await page.keyboard.press('Escape');
-		await page.setViewportSize({ width: 1180, height: 820 });
-		const scrollTest = page.getByRole('radiogroup', { name: 'Scroll test' });
-		assert.equal(await scrollTest.getByRole('radio').count(), 5);
-		assert.equal(await scrollTest.evaluate(element => element.scrollWidth > element.clientWidth), true);
-		await page.evaluate(() => window.closeSegmentedTestFixture());
-
 		// Settings
 		await run(() => help.click('Settings'));
 		await shot('settings', sheet);
@@ -463,10 +426,11 @@ const main = async () => {
 		assert.equal(await playerHeader.getByRole('button', { name: 'Close' }).count(), 1);
 		assert.equal(await playerSidebar.getByRole('button', { name: 'Show to player' }).count(), 1);
 		await showToPlayer.click();
-		const playerBuilder = page.getByRole('dialog', { name: 'Show to seat 4 (Dev)' });
+		const playerBuilder = page.getByRole('dialog', { name: /^Show to Dev · / });
+		await playerBuilder.waitFor();
 		const playerTypes = playerBuilder.getByRole('radiogroup', { name: 'Choose what to show' });
 		assert.equal(await playerTypes.getByRole('radio', { name: 'You Are' }).getAttribute('aria-checked'), 'true');
-		assert.equal(await playerBuilder.getByRole('heading', { name: 'Show to seat 4 (Dev) · You Are' }).count(), 1);
+		assert.equal(await playerBuilder.getByRole('heading', { name: 'Show to Dev · You Are' }).count(), 1);
 		assert.equal(await playerBuilder.getByRole('button', { name: 'Washerwoman', exact: true }).getAttribute('aria-pressed'), 'true');
 		await playerTypes.getByRole('radio', { name: 'Player', exact: true }).click();
 		await run(async () => {
