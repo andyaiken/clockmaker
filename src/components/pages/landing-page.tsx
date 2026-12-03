@@ -12,6 +12,7 @@ import { PlayerState } from '../../enums/player-state';
 import { SeatRing } from '../panels/seat-ring';
 import { SettingsPanel } from '../panels/settings-panel';
 import { Sheet } from '../controls/sheet';
+import { Spacer } from '../controls/spacer';
 import { Text } from '../controls/text';
 import clockRing from '../../assets/clock-ring.svg';
 import { useState } from 'react';
@@ -53,7 +54,7 @@ const styles = stylex.create({
 		gap: space.lg
 	},
 	title: {
-		fontSize: '40px',
+		fontSize: '50px',
 		fontWeight: '700',
 		letterSpacing: '-0.01em'
 	},
@@ -160,6 +161,9 @@ const styles = stylex.create({
 		color: palette.textLight,
 		fontWeight: '600',
 		fontSize: font.base
+	},
+	disclaimerLink: {
+		color: palette.textHighlight
 	}
 });
 
@@ -190,6 +194,12 @@ export const LandingPage = (props: Props) => {
 					<Button type='quiet' icon={Settings} label='Settings' onClick={() => setShowSettings(true)} />
 					<Button type='quiet' icon={CircleHelp} label='Help' onClick={() => props.onSetPage('help')} />
 				</div>
+				<Callout type='information'>
+					<Spacer>
+						<Text>Clockmaker is a community-made app and is not affiliated with, endorsed by, or sponsored by The Pandemonium Institute or Blood on the Clocktower.</Text>
+						<Text>Visit the official website: <a href='https://www.bloodontheclocktower.com' target='_blank' rel='noopener noreferrer' {...stylex.props(styles.disclaimerLink)}>bloodontheclocktower.com</a>.</Text>
+					</Spacer>
+				</Callout>
 			</div>
 			{
 				game ?
