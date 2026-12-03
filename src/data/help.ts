@@ -25,7 +25,7 @@ export const HelpContent: HelpSection[] = [
 	{
 		id: 'start',
 		title: 'Getting started',
-		intro: 'Clockmaker runs an in-person game of Blood on the Clocktower from one iPad, and builds homebrew scripts and characters.',
+		intro: 'Clockmaker helps you run an in-person game of Blood on the Clocktower from an iPad, and lets you build homebrew scripts and characters.',
 		topics: [
 			{
 				id: 'home',
@@ -36,7 +36,7 @@ export const HelpContent: HelpSection[] = [
 					'With no game in progress, tap New Game to set one up.',
 					'Browse Scripts opens the script browser and builder.',
 					'Browse Characters opens built-in characters and your homebrew character library.',
-					'Settings changes the appearance and a few preferences.'
+					'Settings changes the appearance, which side the game panel is on, and a few preferences.'
 				],
 				screenshot: 'home'
 			},
@@ -46,6 +46,7 @@ export const HelpContent: HelpSection[] = [
 				summary: 'Settings are kept on this iPad. Open them from Home, or from the ⋯ menu during a game.',
 				steps: [
 					'Appearance: Auto follows the iPad\'s light or dark mode; Light and Dark override it.',
+					'Sidebar position: put the game panel on the left or right of the grimoire.',
 					'Phase tint (on by default): a cool night sky or a warm day behind the circle, so the phase is obvious from across the table.',
 					'Chimes (off by default): a soft bell at dusk and dawn.',
 					'Hand-over screen (off by default): reveals start with "Hand the iPad to …" and end with a cover, so you never have to look at what a player is shown.'
@@ -95,12 +96,12 @@ export const HelpContent: HelpSection[] = [
 			{
 				id: 'seating',
 				title: 'Names and seats',
-				summary: 'Once the game starts, the panel on the right walks through seating it in three steps: Player Names, Assign Characters and Add Reminders. Each gets a tick when it\'s done, and you can tap any step to go to it.',
+				summary: 'Once the game starts, the phase panel walks through seating it in three steps: Player Names, Assign Characters and Add Reminders. Each gets a tick when it\'s done, and you can tap any step to go to it.',
 				steps: [
 					'Player Names: type each player\'s name in seat order, clockwise from seat 1. Return moves to the next seat.',
 					'Assign Characters: tap a character, then a seat, to seat that character; or assign the rest randomly. Outlined seats keep seating rules possible.',
 					'Add Reminders: tap a setup reminder (like the Washerwoman\'s Townsfolk), then the seat it belongs on. Some reminders also ask for a character.',
-					'Begin Game, at the bottom of the panel, is ready once everything is placed.'
+					'Begin Game, at the bottom of the panel, is ready once every character is seated and any setup reminders are placed.'
 				],
 				screenshot: 'seating'
 			}
@@ -231,6 +232,7 @@ export const HelpContent: HelpSection[] = [
 					'When a player chooses players, tap their choice on the circle (or use the list in the panel), then mark it done.',
 					'Choices that act on the grimoire, like the Poisoner\'s, end with switches: "Poisoned on Esme" starts on. Apply them with the button.'
 				],
+				tips: [ 'Applying an outcome is a separate game change; undoing its wake does not undo the outcome.' ],
 				screenshot: 'night-choice'
 			},
 			{
@@ -320,7 +322,7 @@ export const HelpContent: HelpSection[] = [
 				summary: 'Things you need less often.',
 				steps: [
 					'Almanac: the script\'s almanac, in Safari (when the script has one).',
-					'Bluffs, Fabled and Loric, and Add a Traveller.',
+					'Characters: Bluffs, Fabled and Loric, and Add a Traveller.',
 					'Share: a game summary (every player, their character and how the game went), a picture of the grimoire, or the script as a PDF, to AirDrop, Messages or Files.',
 					'Keyboard shortcuts and Settings.',
 					'Re-Rack (a new game with the same players and script) and End Game. Both ask first, and both can be undone.'
@@ -335,7 +337,7 @@ export const HelpContent: HelpSection[] = [
 			{
 				id: 'undo',
 				title: 'Undo',
-				summary: 'Anything you change can be undone. Changes that matter (ending a phase, a death, an outcome) show a note at the top with Undo for ten seconds.',
+				summary: 'Recent game changes can be undone and redone. Changes that matter (ending a phase, a death, an outcome) show a note at the top with Undo for ten seconds.',
 				tips: [ 'With a keyboard, ⌘Z undoes and ⇧⌘Z redoes.' ],
 				screenshot: 'undo'
 			}
@@ -393,9 +395,10 @@ export const HelpContent: HelpSection[] = [
 				title: 'Homebrew characters',
 				summary: 'New character adds a character to your library; it can then be added to any homebrew script, or chosen as a Fabled or Loric during setup. Edit it one part at a time, using the tabs.',
 				steps: [
-					'Character: its name, role and ability.',
+					'Character: its name, role, ability and almanac link.',
 					'First night and Other nights: whether it wakes, which character it wakes after, and each step when it does: what the player is shown, what they choose, and what happens to who they choose. Some answers can be worked out from the grimoire for you.',
 					'Reminders: each token it puts in the grimoire, who it can go on, when it\'s placed and removed, and what it does to that player (poisoned, protected, woken, and so on).',
+					'Alerts: moments the Storyteller should remember this character\'s ability, with an optional condition and message.',
 					'Setup: how it changes the bag, and where players must sit.',
 					'Jinxes: rules that change when it and another character are on the same script.',
 					'Tap a homebrew card to edit it; tap it again to close it.'
@@ -423,7 +426,7 @@ export const HelpContent: HelpSection[] = [
 					'N: start a nomination.',
 					'P: lower the privacy curtain.',
 					'[ and ]: turn the circle.',
-					'Esc: close a player\'s details, stop a nomination or vote, or stop looking back.',
+					'Esc: close the open panel or player details, stop a nomination or vote, or stop looking back.',
 					'⌘Z and ⇧⌘Z: undo and redo.'
 				]
 			}

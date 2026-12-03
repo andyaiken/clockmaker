@@ -68,7 +68,7 @@ const styles = stylex.create({
 		textTransform: 'uppercase'
 	},
 	name: {
-		fontWeight: '700',
+		fontWeight: '600',
 		lineHeight: 1.1,
 		letterSpacing: '-0.01em'
 	},
