@@ -1,0 +1,136 @@
+import * as stylex from '@stylexjs/stylex';
+import { font, palette, radius, size, space } from '../../tokens.stylex';
+import type { CSSProperties } from 'react';
+import { Check } from 'lucide-react';
+import { ColourLogic } from '../../logic/colour-logic';
+import type { RoleType } from '../../enums/role-type';
+
+interface Props {
+	// role tints the chip in that role's colour, eg for a character or the player who has it
+	options: { id: string, label: string, secondary?: string | null, role?: RoleType | null }[];
+	selectedIDs: string[];
+	onToggle: (id: string) => void;
+}
+
+const styles = stylex.create({
+	chips: {
+		display: 'flex',
+		flexDirection: 'row',
+		flexWrap: 'wrap',
+		gap: space.xs
+	},
+	chip: {
+		appearance: 'none',
+		margin: 0,
+		minHeight: size.compact,
+		maxWidth: '100%',
+		// Room for the tick is always kept, so toggling a chip never changes its width and re-wraps the set
+		padding: `${space.xxs} ${space.lg} ${space.xxs} ${space.sm}`,
+		display: 'inline-flex',
+		alignItems: 'center',
+		gap: space.xs,
+		borderWidth: '1px',
+		borderStyle: 'solid',
+		borderColor: palette.controlBorder,
+		borderRadius: radius.pill,
+		backgroundColor: {
+			'default': palette.controlFace,
+			':hover': { 'default': null, '@media (hover: hover)': palette.controlFaceHighlight },
+			':active': palette.controlFaceHighlight
+		},
+		color: palette.text,
+		fontFamily: 'inherit',
+		fontSize: font.md,
+		cursor: 'pointer',
+		outline: {
+			'default': 'none',
+			':focus-visible': `2px solid ${palette.controlBorderHighlight}`
+		},
+		outlineOffset: '2px',
+		transition: {
+			'default': 'background-color 120ms ease',
+			'@media (prefers-reduced-motion: reduce)': 'none'
+		}
+	},
+	on: {
+		borderColor: palette.controlBorderSelected,
+		backgroundColor: {
+			'default': palette.controlFaceHighlight,
+			':hover': { 'default': null, '@media (hover: hover)': palette.controlFaceHighlight }
+		},
+		color: palette.textHighlight,
+		fontWeight: '600'
+	},
+	tick: {
+		flexShrink: 0,
+		opacity: 0.2,
+		transition: {
+			'default': 'opacity 120ms ease',
+			'@media (prefers-reduced-motion: reduce)': 'none'
+		}
+	},
+	tickOn: {
+		opacity: 1
+	},
+	content: {
+		display: 'flex',
+		flexDirection: 'column',
+		alignItems: 'flex-start',
+		minWidth: 0,
+		textAlign: 'left',
+		lineHeight: 1.2,
+		overflowWrap: 'anywhere'
+	},
+	// The label sits over a hidden bold copy of itself, so turning bold when on doesn't widen the chip
+	label: {
+		display: 'inline-grid',
+		minWidth: 0
+	},
+	labelLayer: {
+		gridArea: '1 / 1'
+	},
+	labelSizer: {
+		gridArea: '1 / 1',
+		fontWeight: '600',
+		visibility: 'hidden'
+	},
+	secondary: {
+		color: palette.textDimmed,
+		fontSize: font.sm,
+		fontWeight: '400'
+	}
+});
+
+// A wrapping set of chips, any number of which can be on; a single choice passes at most one ID in selectedIDs
+export const Chips = (props: Props) => {
+	return (
+		<div {...stylex.props(styles.chips)}>
+			{props.options.map(o => {
+				const on = props.selectedIDs.includes(o.id);
+				const colour = o.role ? ColourLogic.roleColour(o.role) : null;
+				const tinted: CSSProperties | undefined = colour
+					? { backgroundColor: ColourLogic.tint(colour, on ? 26 : 10), borderColor: on ? colour : ColourLogic.tint(colour, 45), color: on ? palette.text : undefined }
+					: undefined;
+				return (
+					<button
+						key={o.id}
+						type='button'
+						aria-pressed={on}
+						{...stylex.props(styles.chip, on && styles.on)}
+						style={tinted}
+						onClick={() => props.onToggle(o.id)}
+					>
+						<Check size={14} strokeWidth={2.5} aria-hidden='true' {...stylex.props(styles.tick, on && styles.tickOn)} style={colour ? { color: colour } : undefined} />
+						<span {...stylex.props(styles.content)}>
+							<span {...stylex.props(styles.label)}>
+								<span {...stylex.props(styles.labelLayer)}>{o.label}</span>
+								<span aria-hidden='true' {...stylex.props(styles.labelSizer)}>{o.label}</span>
+							</span>
+							{o.secondary ? <span {...stylex.props(styles.secondary)}>{o.secondary}</span> : null}
+						</span>
+					</button>
+				);
+			})}
+		</div>
+	);
+};

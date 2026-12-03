@@ -1,0 +1,157 @@
+import * as stylex from '@stylexjs/stylex';
+import { BookOpen, Plus, ScrollText, Users, X } from 'lucide-react';
+import { Button } from '../../controls/button';
+import type { Character } from '../../../models/character';
+import { CharacterListPanel } from '../script/character-list-panel';
+import { ConfirmButton } from '../../controls/confirm-button';
+import { EditorLayout } from '../../controls/editor-layout';
+import { Field } from './field';
+import { FieldRow } from './field-row';
+import { Multiline } from '../../controls/multiline';
+import type { Script } from '../../../models/script';
+import { ScriptLogic } from '../../../logic/script-logic';
+import { ScriptPanel } from '../script/script-panel';
+import { ScriptType } from '../../../enums/script-type';
+import { Segmented } from '../../controls/segmented';
+import { Text } from '../../controls/text';
+import { TextBox } from '../../controls/textbox';
+import { space } from '../../../tokens.stylex';
+import { useState } from 'react';
+
+interface Props {
+	script: Script;
+	onChange: (script: Script) => void;
+	onDelete: () => void;
+	onDone: () => void;
+}
+
+type Tab = 'details' | 'characters' | 'rules';
+
+const styles = stylex.create({
+	grow: {
+		flex: '1 1 0',
+		minWidth: 0
+	},
+	rule: {
+		display: 'flex',
+		flexDirection: 'row',
+		alignItems: 'flex-start',
+		gap: space.sm
+	},
+	rules: {
+		display: 'flex',
+		flexDirection: 'column',
+		gap: space.sm
+	}
+});
+
+export const HomebrewScriptEditor = (props: Props) => {
+	const [ tab, setTab ] = useState<Tab>('details');
+	const s = props.script;
+	const update = props.onChange;
+	const on = ScriptLogic.getCharacters(s);
+
+	const getDetails = () => {
+		return (
+			<>
+				<Field label='Name'>
+					<TextBox value={s.name} placeholder='Script name' maxLength={50} onChange={name => update({ ...s, name: name })} />
+				</Field>
+				<Field label='Type' hint='Sets the suggested number of each kind of character'>
+					<div>
+						<Segmented options={Object.values(ScriptType).map(t => ({ id: t, label: t }))} selectedID={s.type} onChange={id => update({ ...s, type: id as ScriptType })} />
+					</div>
+				</Field>
+				<FieldRow>
+					<div {...stylex.props(styles.grow)}>
+						<Field label='Author'>
+							<TextBox value={s.author ?? ''} placeholder='Who wrote it' maxLength={50} onChange={author => update({ ...s, author: author })} />
+						</Field>
+					</div>
+					<div {...stylex.props(styles.grow)}>
+						<Field label='Almanac' hint='A web page about the script'>
+							<TextBox value={s.almanac ?? ''} placeholder='https://' maxLength={250} onChange={almanac => update({ ...s, almanac: almanac })} />
+						</Field>
+					</div>
+				</FieldRow>
+			</>
+		);
+	};
+
+	const getRules = () => {
+		const rules = s.rules ?? [];
+		return (
+			<div {...stylex.props(styles.rules)}>
+				{
+					rules.map((r, n) => (
+						<div key={n} {...stylex.props(styles.rule)}>
+							<div {...stylex.props(styles.grow)}>
+								<Multiline value={r} autoFocus={(r === '') && (n === rules.length - 1)} placeholder='A rule the Storyteller explains at the start' minRows={1} onChange={text => update(ScriptLogic.updateRule(s, n, text.slice(0, ScriptLogic.ruleLength)))} />
+							</div>
+							<Button type='quiet' icon={X} iconOnly={true} label='Remove rule' onClick={() => update(ScriptLogic.removeRule(s, n))} />
+						</div>
+					))
+				}
+				{rules.length === 0 ? <Text type='dimmed'>No custom rules.</Text> : null}
+				<div>
+					<Button icon={Plus} label='Add rule' onClick={() => update(ScriptLogic.addRule(s))} />
+				</div>
+			</div>
+		);
+	};
+
+	const getCharacters = () => {
+		const available = ScriptLogic.getAddableCharacters(s);
+		return (
+			<>
+				<Text type='h3'>On this script</Text>
+				{/* The counts are compared with the suggested numbers for the script's type */}
+				<CharacterListPanel
+					characters={on}
+					roles={ScriptLogic.scriptRoles}
+					getNote={(r, count) => ScriptLogic.getCountLabel(s.type, r, count)}
+					isError={(r, count) => ScriptLogic.isOverSuggested(s.type, r, count)}
+					action='included'
+					onClick={(c: Character) => update(ScriptLogic.removeCharacter(s, c.id))}
+				/>
+				<Text type='h3'>Add characters</Text>
+				<CharacterListPanel
+					characters={available}
+					roles={ScriptLogic.scriptRoles}
+					action='add'
+					onClick={(c: Character) => update(ScriptLogic.addCharacter(s, c.id))}
+					monogramScope={[ ...on, ...available ]}
+				/>
+			</>
+		);
+	};
+
+	const sections: { id: Tab, label: string, icon: typeof BookOpen, note?: string }[] = [
+		{ id: 'details', label: 'Details', icon: BookOpen },
+		{ id: 'characters', label: 'Characters', icon: Users, note: String(on.length) },
+		{ id: 'rules', label: 'Rules', icon: ScrollText, note: String(ScriptLogic.getRules(s).length || '') }
+	];
+
+	return (
+		<EditorLayout
+			kind='Homebrew script'
+			title={s.name || 'Unnamed script'}
+			backLabel='Back'
+			onBack={props.onDone}
+			actions={
+				<>
+					<ConfirmButton key={s.id} label='Delete' confirmLabel='Delete script' onConfirm={props.onDelete} />
+					<Button type='primary' label='Done' onClick={props.onDone} />
+				</>
+			}
+			navLabel='Part of the script'
+			sections={sections}
+			selectedID={tab}
+			onSelect={id => setTab(id as Tab)}
+			preview={<ScriptPanel script={s} characters={on} jinxCharacters={on} />}
+		>
+			<Text type='h2'>{sections.find(x => x.id === tab)?.label}</Text>
+			{tab === 'details' ? getDetails() : tab === 'characters' ? getCharacters() : getRules()}
+		</EditorLayout>
+	);
+};

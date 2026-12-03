@@ -1,0 +1,22 @@
+html, body, #root {
+	margin: 0;
+	height: 100%;
+	width: 100%;
+	overflow: hidden;
+}
+
+// Full screen on the iPad, 100% stops short by the status bar's height; 100vh covers the screen
+html, body, #root {
+	height: 100vh;
+}
+
+// Safari takes the status bar's colour from the page; this follows the appearance, which is set on html as its color-scheme
+html {
+	background-color: light-dark(#f2f2f6, #0b0b0d);
+}
+
+* {
+	box-sizing: border-box;
+	user-select: none;
+	font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}

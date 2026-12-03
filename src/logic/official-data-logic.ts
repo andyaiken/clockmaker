@@ -1,0 +1,169 @@
+import type { Character, Jinx } from '../models/character';
+import { CharacterLogic } from './character-logic';
+import { Factory } from './factory';
+import { RoleType } from '../enums/role-type';
+import type { Script } from '../models/script';
+import { ScriptSource } from '../enums/script-source';
+import { ScriptType } from '../enums/script-type';
+
+// The Pandemonium Institute's published data for toolmakers. The app holds no official wording itself: each official character's
+// name, ability and jinxes are filled in from here when the app starts, and the official scripts are built from it.
+// The GitHub copy is tried first, as it allows requests from any site; release.botc.app hosts the same files.
+const sources = [
+	'https://raw.githubusercontent.com/ThePandemoniumInstitute/botc-release/main/resources/data',
+	'https://release.botc.app/resources/data'
+];
+
+// The last data fetched, so the app opens offline (and without waiting) once it has been fetched once
+const cacheKey = 'clockmaker-official-data';
+
+// The scripts each edition becomes, in the order they're listed
+const editions: { edition: string, id: string, name: string, almanac: string }[] = [
+	{ edition: 'tb', id: 'tb', name: 'Trouble Brewing', almanac: 'https://wiki.bloodontheclocktower.com/Trouble_Brewing' },
+	{ edition: 'bmr', id: 'bmr', name: 'Bad Moon Rising', almanac: 'https://wiki.bloodontheclocktower.com/Bad_Moon_Rising' },
+	{ edition: 'snv', id: 'snv', name: 'Sects & Violets', almanac: 'https://wiki.bloodontheclocktower.com/Sects_%26_Violets' }
+];
+
+// An entry in roles.json; only the fields we use
+interface OfficialRole {
+	id: string;
+	name: string;
+	edition: string;
+	ability: string;
+}
+
+// An entry in jinxes.json: the character, and the jinxes listed under it
+interface OfficialJinxes {
+	id: string;
+	jinx: { id: string, reason: string }[];
+}
+
+export interface OfficialData {
+	roles: OfficialRole[];
+	jinxes: OfficialJinxes[];
+}
+
+// Filled in by hydrate(), and kept as the same array so anything holding it sees the update
+const officialScripts: Script[] = [];
+
+const isObject = (value: unknown): value is Record<string, unknown> => (typeof value === 'object') && (value !== null);
+
+export class OfficialDataLogic {
+	// The official scripts (Trouble Brewing, Bad Moon Rising, Sects & Violets); empty until the data has been loaded
+	static getScripts = (): Script[] => {
+		return officialScripts;
+	};
+
+	// Fills in the official characters and scripts from the cached data, if there is any. Returns whether there was.
+	static loadCached = (): boolean => {
+		try {
+			const stored = window.localStorage.getItem(cacheKey);
+			const data = stored ? OfficialDataLogic.parse(JSON.parse(stored)) : null;
+			if (data) {
+				OfficialDataLogic.hydrate(data);
+				return true;
+			}
+		} catch {
+			// A missing or damaged cache just means fetching it again
+		}
+		return false;
+	};
+
+	// Fetches the latest data, caches it and fills in the official characters and scripts. Throws if it can't be fetched.
+	static refresh = async (): Promise<void> => {
+		const data = await OfficialDataLogic.fetchData();
+		try {
+			window.localStorage.setItem(cacheKey, JSON.stringify(data));
+		} catch {
+			// Not being able to cache it only means fetching it again next time
+		}
+		OfficialDataLogic.hydrate(data);
+	};
+
+	static fetchData = async (): Promise<OfficialData> => {
+		let error: unknown = null;
+		for (const source of sources) {
+			try {
+				const get = async (file: string) => {
+					const response = await fetch(`${source}/${file}`, { cache: 'no-cache' });
+					if (!response.ok) {
+						throw new Error(`${file}: ${response.status}`);
+					}
+					return response.json() as Promise<unknown>;
+				};
+				const [ roles, jinxes ] = await Promise.all([ get('roles.json'), get('jinxes.json') ]);
+				const data = OfficialDataLogic.parse({ roles: roles, jinxes: jinxes });
+				if (data) {
+					return data;
+				}
+				error = new Error(`${source} didn't return character data`);
+			} catch (e) {
+				error = e;
+			}
+		}
+		throw error instanceof Error ? error : new Error('The official character data couldn\'t be fetched');
+	};
+
+	// Keeps only well-formed entries; null if there are no characters at all
+	static parse = (data: unknown): OfficialData | null => {
+		if (!isObject(data) || !Array.isArray(data.roles)) {
+			return null;
+		}
+		const roles = data.roles
+			.filter(isObject)
+			.filter(r => (typeof r.id === 'string') && (typeof r.name === 'string') && (typeof r.ability === 'string'))
+			.map(r => ({
+				id: r.id as string,
+				name: r.name as string,
+				edition: typeof r.edition === 'string' ? r.edition : '',
+				ability: r.ability as string
+			}));
+		const jinxes = (Array.isArray(data.jinxes) ? data.jinxes : [])
+			.filter(isObject)
+			.filter(j => (typeof j.id === 'string') && Array.isArray(j.jinx))
+			.map(j => ({
+				id: j.id as string,
+				jinx: (j.jinx as unknown[])
+					.filter(isObject)
+					.filter(x => (typeof x.id === 'string') && (typeof x.reason === 'string'))
+					.map(x => ({ id: x.id as string, reason: x.reason as string }))
+			}));
+		return roles.length > 0 ? { roles: roles, jinxes: jinxes } : null;
+	};
+
+	// Writes the official wording into our character models (in place, as they're shared throughout the app) and rebuilds the official scripts
+	static hydrate = (data: OfficialData) => {
+		const characters = CharacterLogic.getOfficialCharacters();
+		const roles = new Map(data.roles.map(r => [ r.id, r ]));
+		const jinxes = new Map(data.jinxes.map(j => [ j.id, j.jinx ]));
+
+		characters.forEach(c => {
+			const role = roles.get(c.id);
+			c.name = role?.name ?? OfficialDataLogic.getFallbackName(c);
+			c.ability = role?.ability ?? '';
+			c.jinxes = (jinxes.get(c.id) ?? []).map((j): Jinx => Factory.createJinx({ characterID: j.id, text: j.reason }));
+		});
+
+		// Each edition's characters, in the same order as the character data (so by role, then as listed)
+		const scriptRoles = [ RoleType.Townsfolk, RoleType.Outsider, RoleType.Minion, RoleType.Demon, RoleType.Traveller ];
+		const scripts = editions
+			.map(e => Factory.createScript({
+				id: e.id,
+				name: e.name,
+				type: ScriptType.RavenswoodBluff,
+				source: ScriptSource.Official,
+				author: 'The Pandemonium Institute',
+				almanac: e.almanac,
+				characterIDs: characters
+					.filter(c => scriptRoles.includes(c.role) && (roles.get(c.id)?.edition === e.edition))
+					.map(c => c.id)
+			}))
+			.filter(s => s.characterIDs.length > 0);
+		officialScripts.splice(0, officialScripts.length, ...scripts);
+	};
+
+	// Only used if the official data doesn't list one of our characters: 'fortuneteller' becomes 'Fortuneteller'
+	static getFallbackName = (character: Character) => {
+		return character.id.charAt(0).toUpperCase() + character.id.slice(1);
+	};
+}

@@ -1,0 +1,86 @@
+import * as stylex from '@stylexjs/stylex';
+import { type ReactNode, useEffect, useState } from 'react';
+import { font, palette, space } from '../tokens.stylex';
+import { Button } from './controls/button';
+import { OfficialDataLogic } from '../logic/official-data-logic';
+import { RefreshCw } from 'lucide-react';
+
+interface Props {
+	// Whether the official data was already filled in from the cache before the app rendered
+	cached: boolean;
+	children: ReactNode;
+}
+
+const styles = stylex.create({
+	page: {
+		position: 'fixed',
+		inset: 0,
+		display: 'flex',
+		flexDirection: 'column',
+		alignItems: 'center',
+		justifyContent: 'center',
+		gap: space.lg,
+		padding: space.xl,
+		textAlign: 'center',
+		backgroundColor: palette.background,
+		color: palette.text,
+		fontSize: font.base
+	},
+	message: {
+		maxWidth: '32rem'
+	}
+});
+
+// Holds back the app until the official character data has been loaded. With a cached copy the app opens straight away
+// and the data is refreshed quietly; the first time, it waits for the download and offers a retry if that fails.
+export const OfficialDataGate = (props: Props) => {
+	const [ state, setState ] = useState<'loading' | 'ready' | 'error'>(props.cached ? 'ready' : 'loading');
+	const [ attempt, setAttempt ] = useState(0);
+
+	useEffect(() => {
+		let current = true;
+		OfficialDataLogic.refresh()
+			.then(() => {
+				if (current) {
+					setState('ready');
+				}
+			})
+			.catch(() => {
+				// With a cached copy, carry on with it
+				if (current && !props.cached) {
+					setState('error');
+				}
+			});
+		return () => {
+			current = false;
+		};
+	}, [ attempt, props.cached ]);
+
+	switch (state) {
+		case 'ready':
+			return props.children;
+		case 'loading':
+			return (
+				<div {...stylex.props(styles.page)}>
+					<div {...stylex.props(styles.message)}>Loading the official characters…</div>
+				</div>
+			);
+		case 'error':
+			return (
+				<div {...stylex.props(styles.page)}>
+					<div {...stylex.props(styles.message)}>
+						Clockmaker couldn't download the official character data. It needs to do this once while online; after that it works offline.
+					</div>
+					<Button
+						type='primary'
+						label='Try again'
+						icon={RefreshCw}
+						onClick={() => {
+							setState('loading');
+							setAttempt(a => a + 1);
+						}}
+					/>
+				</div>
+			);
+	}
+};
