@@ -4,6 +4,7 @@ import { font, palette, space } from '../tokens.stylex';
 import { Button } from './controls/button';
 import { OfficialDataLogic } from '../logic/official-data-logic';
 import { RefreshCw } from 'lucide-react';
+import { ThirdPartyDataLogic } from '../logic/third-party-data-logic';
 
 interface Props {
 	// Whether the official data was already filled in from the cache before the app rendered
@@ -33,13 +34,17 @@ const styles = stylex.create({
 
 // Holds back the app until the official game data has been loaded. With a cached copy the app opens straight away
 // and the data is refreshed quietly; the first time, it waits for the download and offers a retry if that fails.
+// The third-party scripts are fetched at the same time, but the app runs without them, so they never hold it up.
 export const OfficialDataGate = (props: Props) => {
 	const [ state, setState ] = useState<'loading' | 'ready' | 'error'>(props.cached ? 'ready' : 'loading');
 	const [ attempt, setAttempt ] = useState(0);
 
 	useEffect(() => {
 		let current = true;
-		OfficialDataLogic.refresh()
+		Promise.all([
+			OfficialDataLogic.refresh(),
+			ThirdPartyDataLogic.refresh().catch(() => undefined)
+		])
 			.then(() => {
 				if (current) {
 					setState('ready');

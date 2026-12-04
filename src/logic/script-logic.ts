@@ -7,8 +7,8 @@ import { RoleType } from '../enums/role-type';
 import type { Script } from '../models/script';
 import { ScriptSource } from '../enums/script-source';
 import { ScriptType } from '../enums/script-type';
+import { ThirdPartyDataLogic } from './third-party-data-logic';
 import { Utility } from '../utils/utility';
-import { scripts } from '../data/scripts';
 
 interface OfficialScriptMeta {
 	id: '_meta';
@@ -60,9 +60,9 @@ export class ScriptLogic {
 		}
 	};
 
-	// The official scripts (from the official character data) and the third-party scripts that come with the app
+	// The official scripts (from the official character data) and the third-party scripts, both loaded when the app starts
 	static getBuiltInScripts = (): Script[] => {
-		return [ ...OfficialDataLogic.getScripts(), ...scripts ];
+		return [ ...OfficialDataLogic.getScripts(), ...ThirdPartyDataLogic.getScripts() ];
 	};
 
 	static getScripts = (homebrew: Script[]): Script[] => {
