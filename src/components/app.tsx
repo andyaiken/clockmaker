@@ -1,5 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 import { type Appearance, SettingsContext } from '../context/settings-context';
+import { type BagChoices, SetupLogic } from '../logic/setup-logic';
 import { type ReactNode, useEffect, useState, useSyncExternalStore } from 'react';
 import { type Settings, defaultSettings } from '../models/settings';
 import { darkTheme, lightTheme } from '../themes';
@@ -13,7 +14,6 @@ import { HelpPage } from './pages/help-page';
 import { LandingPage } from './pages/landing-page';
 import type { Script } from '../models/script';
 import { ScriptLogic } from '../logic/script-logic';
-import { SetupLogic } from '../logic/setup-logic';
 import { SetupPage } from './pages/setup-page';
 import { ThirdPartyDataLogic } from '../logic/third-party-data-logic';
 import { Toast } from './controls/toast';
@@ -92,8 +92,8 @@ export const App = () => {
 		document.documentElement.style.colorScheme = appearance === 'auto' ? 'light dark' : appearance;
 	}, [ appearance ]);
 
-	const onStart = (players: number, script: Script, bagIDs: string[], bluffIDs: string[], otherCharacterIDs: string[]) => {
-		history.change(SetupLogic.createGame({ players, script, bagIDs, bluffIDs, otherCharacterIDs, playerNames: setupInfo?.playerNames ?? null }));
+	const onStart = (players: number, script: Script, bagIDs: string[], bluffIDs: string[], otherCharacterIDs: string[], bagChoices: BagChoices) => {
+		history.change(SetupLogic.createGame({ players, script, bagIDs, bluffIDs, otherCharacterIDs, bagChoices, playerNames: setupInfo?.playerNames ?? null }));
 		setSetupInfo(null);
 		setPage('game');
 	};

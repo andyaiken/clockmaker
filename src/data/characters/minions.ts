@@ -66,6 +66,7 @@ export const Minions: Character[] = [
 				label: 'Demon ability',
 				type: 'assigned',
 				setup: 'yes',
+				chooseCharacterInBag: true,
 				text: 'Choose a good character that is not in play: the Demon has its ability.',
 				restrictions: [ RoleType.Demon ],
 				effects: [
@@ -473,6 +474,7 @@ export const Minions: Character[] = [
 				label: 'Is the Marionette',
 				type: 'self',
 				setup: 'yes',
+				chooseCharacterInBag: true,
 				text: 'Choose a good character that is not in play: the Marionette believes they are this character.',
 				effects: [
 					Factory.createEffectBelievesTheyAre({

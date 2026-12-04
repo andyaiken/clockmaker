@@ -247,7 +247,7 @@ export const SetupSection = (props: Props) => {
 						</div>
 					</TargetOutline>
 					{
-						GameLogic.getCharacterEffects(modifier).map(effect => (
+						(modifier.data.chooseCharacterInBag ? [] : GameLogic.getCharacterEffects(modifier)).map(effect => (
 							<Chips
 								key={effect.id}
 								options={GameLogic.getCharacterEffectOptions(props.game, effect.data.restrictions).map(c => ({ id: c.id, label: c.name, role: c.role }))}

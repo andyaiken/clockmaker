@@ -346,7 +346,11 @@ export class GameLogic {
 
 	// The characters of these roles or alignments (any, if none are given), and in play or not (either, if null)
 	static filterCharacters = (game: Game, characters: Character[], restrictions: { types: (AlignmentType | RoleType)[], inPlay: boolean | null }) => {
-		const inPlayIDs = game.players.map(p => p.character?.id);
+		const inPlayIDs = game.players.flatMap(p => p.character ? [ p.character.id ] : []);
+		return GameLogic.filterCharactersByInPlay(characters, inPlayIDs, restrictions);
+	};
+
+	static filterCharactersByInPlay = (characters: Character[], inPlayIDs: string[], restrictions: { types: (AlignmentType | RoleType)[], inPlay: boolean | null }) => {
 		return characters
 			.filter(c => (restrictions.types.length === 0) || restrictions.types.some(t => (t === c.role) || (t === CharacterLogic.getAlignment(c.role))))
 			.filter(c => (restrictions.inPlay === null) || (restrictions.inPlay === inPlayIDs.includes(c.id)));

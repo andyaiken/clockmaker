@@ -18,6 +18,8 @@ import { SeatingLogic } from './seating-logic';
 import type { SetupSelection } from '../models/setup-selection';
 import { Utility } from '../utils/utility';
 
+export type BagChoices = Record<string, string>[];
+
 // Everything before the first night: building the bag, then placing characters and setup reminders on the seats
 export class SetupLogic {
 	// A seat still has the name it was given when the game was created, eg 'Seat 3'
@@ -120,12 +122,20 @@ export class SetupLogic {
 
 	// Fills the bag's empty slots with random script characters, then the bluffs (if the game has any)
 	// Characters are added one at a time, recounting after each, so bag modifiers (eg the Baron's extra Outsiders) are honoured
-	static fillBag = (players: number, scriptCharacters: Character[], bagIDs: string[], bluffIDs: string[], others: Character[] = []) => {
+	static fillBag = (players: number, scriptCharacters: Character[], bagIDs: string[], bluffIDs: string[], others: Character[] = [], choices: BagChoices = []) => {
 		const bag = [ ...bagIDs ];
 		const roles = [ RoleType.Demon, RoleType.Minion, RoleType.Outsider, RoleType.Townsfolk ];
 		const getCharacters = (ids: string[]) => ids.map(id => scriptCharacters.find(c => c.id === id) ?? CharacterLogic.getCharacter(id));
 		const countInBag = (ids: string[], role: RoleType) => getCharacters(ids).filter(c => c.role === role).length;
 		const isAvailable = (c: Character) => !bag.includes(c.id) && !bluffIDs.includes(c.id);
+		const reserved = new Set(getCharacters(bagIDs).flatMap((character, index) =>
+			SetupLogic.getBagCharacterEffects(character).flatMap(({ effect }) => {
+				const selected = choices[index]?.[effect.id];
+				return (effect.data.restrictions.inPlay === false) && selected
+					&& SetupLogic.getBagChoiceOptions(scriptCharacters, bagIDs, others.map(c => c.id), effect).some(c => c.id === selected)
+					? [ selected ]
+					: [];
+			})));
 		// Roles with no character left that fits are skipped, so the loop always ends
 		const stuck: RoleType[] = [];
 
@@ -146,7 +156,7 @@ export class SetupLogic {
 					return SetupLogic.countCopies(bag, a.data.characterID) < copies ? [ a.data.characterID ] : [];
 				})
 				// The setup page only shows script characters, so one that isn't on the script is left to the Storyteller
-				.find(id => !bluffIDs.includes(id) && scriptCharacters.some(c => c.id === id));
+				.find(id => !bluffIDs.includes(id) && !reserved.has(id) && scriptCharacters.some(c => c.id === id));
 			if (required) {
 				bag.push(required);
 				continue;
@@ -158,7 +168,7 @@ export class SetupLogic {
 			}
 
 			// A character is only added if it doesn't leave another role with more characters than it has room for
-			const pick = Utility.shuffle(scriptCharacters.filter(c => (c.role === role) && isAvailable(c)))
+			const pick = Utility.shuffle(scriptCharacters.filter(c => (c.role === role) && isAvailable(c) && !reserved.has(c.id)))
 				.find(c => {
 					const ids = [ ...bag, c.id ];
 					const newCounts = GameLogic.getRoleCounts(players, getCharacters(ids), others).counts;
@@ -182,12 +192,42 @@ export class SetupLogic {
 		return { bagIDs: bag, bluffIDs: bluffs };
 	};
 
+	static getBagCharacterEffects = (character: Character) => {
+		return character.modifiers
+			.flatMap(m => (m.type === ModifierType.PlayerModifier) && m.data.chooseCharacterInBag
+				? GameLogic.getCharacterEffects(m).map(effect => ({ modifier: m, effect }))
+				: []);
+	};
+
+	static getBagChoiceOptions = (characters: Character[], bagIDs: string[], otherIDs: string[], effect: ReturnType<typeof GameLogic.getCharacterEffects>[number]) => {
+		return GameLogic.filterCharactersByInPlay(characters, [ ...bagIDs, ...otherIDs ], effect.data.restrictions);
+	};
+
+	static areBagChoicesComplete = (characters: Character[], bag: Character[], otherIDs: string[], choices: BagChoices) => {
+		const bagIDs = bag.map(c => c.id);
+		return bag.every((character, index) => SetupLogic.getBagCharacterEffects(character).every(({ effect }) =>
+			SetupLogic.getBagChoiceOptions(characters, bagIDs, otherIDs, effect).some(c => c.id === choices[index]?.[effect.id])));
+	};
+
 	// A new game from the bag; when re-racking, the players keep their names
-	static createGame = (data: { players: number, script: Script, bagIDs: string[], bluffIDs: string[], otherCharacterIDs: string[], playerNames: string[] | null }): Game => {
+	static createGame = (data: { players: number, script: Script, bagIDs: string[], bluffIDs: string[], otherCharacterIDs: string[], playerNames: string[] | null, bagChoices: BagChoices }): Game => {
+		const bag = data.bagIDs.map(CharacterLogic.getCharacter);
+		if (!SetupLogic.areBagChoicesComplete(ScriptLogic.getCharacters(data.script), bag, data.otherCharacterIDs, data.bagChoices)) {
+			throw new Error('Choose a valid character for each bag modifier before starting.');
+		}
 		const game = Factory.createGame({
 			players: data.players,
 			script: data.script,
-			bag: data.bagIDs.map(CharacterLogic.getCharacter),
+			bag: bag.map((character, index) => ({
+				...character,
+				modifiers: character.modifiers.map(modifier =>
+					(modifier.type === ModifierType.PlayerModifier) && modifier.data.chooseCharacterInBag
+						? { ...modifier, data: { ...modifier.data, effects: modifier.data.effects.map(effect =>
+							GameLogic.isCharacterEffect(effect)
+								? { ...effect, data: { ...effect.data, characterID: data.bagChoices[index][effect.id] } }
+								: effect) } }
+						: modifier)
+			})),
 			bluffs: data.bluffIDs.map(CharacterLogic.getCharacter),
 			otherCharacters: data.otherCharacterIDs.map(CharacterLogic.getCharacter)
 		});

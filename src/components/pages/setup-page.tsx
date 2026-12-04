@@ -1,4 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
+import { type BagChoices, SetupLogic } from '../../logic/setup-logic';
 import { ChevronLeft, ChevronRight, Dices, type LucideIcon, Play, ScrollText, ShoppingBag, Users } from 'lucide-react';
 import { NightRail, type RailItem } from '../panels/game/sidebars/night-sidebar/night-rail';
 import { font, palette, radius, space } from '../../tokens.stylex';
@@ -25,7 +26,6 @@ import type { Script } from '../../models/script';
 import { ScriptLogic } from '../../logic/script-logic';
 import { SearchBox } from '../controls/search-box';
 import { Segmented } from '../controls/segmented';
-import { SetupLogic } from '../../logic/setup-logic';
 import { Spacer } from '../controls/spacer';
 import { Stepper } from '../controls/stepper';
 import { Text } from '../controls/text';
@@ -34,7 +34,7 @@ import { Utility } from '../../utils/utility';
 interface Props {
 	setupInfo: { playerNames: string[], scriptID: string, otherCharacterIDs: string[] } | null;
 	scripts: Script[];
-	onStart: (players: number, script: Script, bagIDs: string[], bluffIDs: string[], otherCharacterIDs: string[]) => void;
+	onStart: (players: number, script: Script, bagIDs: string[], bluffIDs: string[], otherCharacterIDs: string[], bagChoices: BagChoices) => void;
 	onCancel: () => void;
 	// Starting replaces the saved game, so it asks first
 	replacesGame: boolean;
@@ -137,6 +137,12 @@ const styles = stylex.create({
 		flexDirection: 'column',
 		gap: space.xs
 	},
+	bagChoice: {
+		display: 'flex',
+		flexDirection: 'column',
+		gap: space.sm,
+		padding: `0 ${space.md} ${space.sm} calc(40px + ${space.md} + ${space.md})`
+	},
 	groupHeading: {
 		display: 'flex',
 		alignItems: 'center',
@@ -160,6 +166,7 @@ export const SetupPage = (props: Props) => {
 	const [ players, setPlayers ] = useState<number>(setupInfo?.playerNames.length ?? 8);
 	const [ script, setScript ] = useState<Script | null>(() => initialScript ? Utility.copy(initialScript) : null);
 	const [ bagIDs, setBagIDs ] = useState<string[]>([]);
+	const [ bagChoices, setBagChoices ] = useState<BagChoices>([]);
 	const [ bluffIDs, setBluffIDs ] = useState<string[]>([]);
 	const [ otherIDs, setOtherIDs ] = useState<string[]>(setupInfo?.otherCharacterIDs ?? []);
 	// Re-racking keeps the players and script, so it starts on the bag
@@ -184,6 +191,7 @@ export const SetupPage = (props: Props) => {
 		if ((script !== null) && !SetupLogic.isScriptSuitable(script, value)) {
 			setScript(null);
 			setBagIDs([]);
+			setBagChoices([]);
 			setBluffIDs([]);
 		}
 	};
@@ -192,6 +200,7 @@ export const SetupPage = (props: Props) => {
 		const s = props.scripts.find(s => s.id === id);
 		setScript(s || null);
 		setBagIDs([]);
+		setBagChoices([]);
 		setBluffIDs([]);
 		if (s) {
 			setOtherIDs(ids => ScriptLogic.addSuggestedOtherCharacters(s, ids));
@@ -223,13 +232,10 @@ export const SetupPage = (props: Props) => {
 		}
 	};
 
-	// Takes out one copy: from the bag, or else from the bluffs
-	const onRemove = (c: Character, from: 'bag' | 'bluffs') => {
-		if (from === 'bag') {
-			setBagIDs(ids => SetupLogic.removeOne(ids, c.id));
-		} else {
-			setBluffIDs(ids => SetupLogic.removeOne(ids, c.id));
-		}
+	// Each copy can have a different choice, so remove the one whose row was clicked
+	const onRemoveBag = (index: number) => {
+		setBagChoices(choices => bagIDs.map((_, n) => choices[n] ?? {}).filter((_, n) => n !== index));
+		setBagIDs(ids => ids.filter((_, n) => n !== index));
 	};
 
 	// A dot per slot, filled in the role's colour as characters go in; extras beyond the slots show as errors
@@ -389,7 +395,7 @@ export const SetupPage = (props: Props) => {
 							label='Fill the rest randomly'
 							disabled={(bagIDs.length >= players) && (bluffIDs.length >= bluffCount)}
 							onClick={() => {
-								const filled = SetupLogic.fillBag(players, scriptCharacters, bagIDs, bluffIDs, others);
+								const filled = SetupLogic.fillBag(players, scriptCharacters, bagIDs, bluffIDs, others, bagChoices);
 								setBagIDs(filled.bagIDs);
 								setBluffIDs(filled.bluffIDs);
 							}}
@@ -406,7 +412,7 @@ export const SetupPage = (props: Props) => {
 					{
 						bagRoles.map(r => {
 							const count = counts.counts[ r ];
-							const list = SetupLogic.getBagCharacters(scriptCharacters, bagIDs, r);
+							const list = bagCharacters.map((character, index) => ({ character, index })).filter(item => item.character.role === r);
 							if ((count === 0) && (list.length === 0)) {
 								return null;
 							}
@@ -417,7 +423,35 @@ export const SetupPage = (props: Props) => {
 										<Text type='label' error={over}>{CharacterLogic.getPlural(r)}: {list.length} of {count}</Text>
 										{getDots(list.length, count, r)}
 									</div>
-									{list.map((c, n) => getRow(c, 'included', () => onRemove(c, 'bag'), `${c.id}-${n}`))}
+									{list.map(({ character, index }) => (
+										<div key={`${character.id}-${index}`}>
+											{getRow(character, 'included', () => onRemoveBag(index))}
+											{SetupLogic.getBagCharacterEffects(character).map(({ modifier, effect }) => {
+												const options = SetupLogic.getBagChoiceOptions(scriptCharacters, bagIDs, otherIDs, effect);
+												const selected = bagChoices[index]?.[effect.id] ?? '';
+												const choice = options.find(c => c.id === selected);
+												const secondary = choice?.name ?? (selected ? 'Choose again' : options.length === 0 ? 'No eligible characters' : 'Choice required');
+												return (
+													<section key={`${modifier.id}-${effect.id}`} {...stylex.props(styles.bagChoice)}>
+														<Expander label='Choose character' secondary={secondary}>
+															<Spacer>
+																<Text>{modifier.data.text}</Text>
+																{selected && !choice ? <Text type='dimmed'>The previous choice is no longer available. Choose again.</Text> : null}
+																{options.length === 0 ? <Text type='dimmed'>No eligible characters on this script.</Text> : null}
+																<Chips
+																	options={options.map(c => ({ id: c.id, label: c.name, role: c.role }))}
+																	selectedIDs={choice ? [ selected ] : []}
+																	onToggle={id => setBagChoices(choices => bagIDs.map((_, n) => n === index
+																		? { ...choices[n], [effect.id]: selected === id ? '' : id }
+																		: choices[n] ?? {}))}
+																/>
+															</Spacer>
+														</Expander>
+													</section>
+												);
+											})}
+										</div>
+									))}
 								</section>
 							);
 						})
@@ -429,7 +463,7 @@ export const SetupPage = (props: Props) => {
 									<Text type='label'>Bluffs: {bluffIDs.length} of {bluffCount}</Text>
 									{getDots(bluffIDs.length, bluffCount, null)}
 								</div>
-								{SetupLogic.getSelectedCharacters(scriptCharacters, bluffIDs).map(c => getRow(c, 'included', () => onRemove(c, 'bluffs')))}
+								{SetupLogic.getSelectedCharacters(scriptCharacters, bluffIDs).map(c => getRow(c, 'included', () => setBluffIDs(ids => SetupLogic.removeOne(ids, c.id))))}
 							</section>
 							: null
 					}
@@ -447,8 +481,9 @@ export const SetupPage = (props: Props) => {
 		);
 	};
 
-	const canStart = (script !== null) && (bagIDs.length === players);
-	const start = () => props.onStart(players, script!, bagIDs, bluffIDs, otherIDs);
+	const canStart = (script !== null) && (bagIDs.length === players)
+		&& SetupLogic.areBagChoicesComplete(scriptCharacters, bagCharacters, otherIDs, bagChoices);
+	const start = () => props.onStart(players, script!, bagIDs, bluffIDs, otherIDs, bagChoices);
 
 	// The rail shows each step's choice so far, ticking it off once it's made
 	const done: Record<Step, boolean> = {

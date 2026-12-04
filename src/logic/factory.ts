@@ -174,7 +174,7 @@ export class Factory {
 		};
 	};
 
-	static createPlayerModifier = (data: { id: string, label: string, type: 'self' | 'assigned', setup?: 'yes' | 'no' | 'optional', expires?: 'never' | 'dawn' | 'dusk', text: string, max?: number | null, restrictions?: (RoleType | AlignmentType | 'not_self')[], effects?: Effect[] }): PlayerModifier => {
+	static createPlayerModifier = (data: { id: string, label: string, type: 'self' | 'assigned', setup?: 'yes' | 'no' | 'optional', chooseCharacterInBag?: boolean, expires?: 'never' | 'dawn' | 'dusk', text: string, max?: number | null, restrictions?: (RoleType | AlignmentType | 'not_self')[], effects?: Effect[] }): PlayerModifier => {
 		return {
 			type: ModifierType.PlayerModifier,
 			id: data.id,
@@ -182,6 +182,7 @@ export class Factory {
 			data: {
 				type: data.type,
 				setup: data.setup || 'no',
+				...(data.chooseCharacterInBag ? { chooseCharacterInBag: true } : {}),
 				expires: data.expires || 'never',
 				text: data.text,
 				max: data.max === undefined ? 1 : data.max,
