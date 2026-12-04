@@ -47,10 +47,10 @@ const UPPER = meshWith(MAIN, 12, -100);
 const LOWER = meshWith(MAIN, 18, 90);
 const LOWER_IDLER = meshWith(LOWER, 10, 160);
 
-// Successive planes show through the open spokes of the wheels above them
-const REAR_LAYERS: { opacity: number, period: number, direction: 1 | -1, wheels: WheelShape[] }[] = [
+// Successive planes show through the open spokes of the wheels above them; each is opaque, and the further back it is, the darker
+const REAR_LAYERS: { brightness: number, period: number, direction: 1 | -1, wheels: WheelShape[] }[] = [
 	{
-		opacity: 0.3,
+		brightness: 0.70,
 		period: 500,
 		direction: -1,
 		wheels: [
@@ -65,7 +65,7 @@ const REAR_LAYERS: { opacity: number, period: number, direction: 1 | -1, wheels:
 		]
 	},
 	{
-		opacity: 0.4,
+		brightness: 0.75,
 		period: 530,
 		direction: 1,
 		wheels: [
@@ -83,7 +83,7 @@ const REAR_LAYERS: { opacity: number, period: number, direction: 1 | -1, wheels:
 		]
 	},
 	{
-		opacity: 0.5,
+		brightness: 0.80,
 		period: 580,
 		direction: -1,
 		wheels: [
@@ -98,7 +98,7 @@ const REAR_LAYERS: { opacity: number, period: number, direction: 1 | -1, wheels:
 		]
 	},
 	{
-		opacity: 0.6,
+		brightness: 0.85,
 		period: 630,
 		direction: 1,
 		wheels: [
@@ -110,7 +110,7 @@ const REAR_LAYERS: { opacity: number, period: number, direction: 1 | -1, wheels:
 		]
 	},
 	{
-		opacity: 0.7,
+		brightness: 0.90,
 		period: 660,
 		direction: -1,
 		wheels: [
@@ -122,7 +122,7 @@ const REAR_LAYERS: { opacity: number, period: number, direction: 1 | -1, wheels:
 		]
 	},
 	{
-		opacity: 0.8,
+		brightness: 0.95,
 		period: 720,
 		direction: 1,
 		wheels: [
@@ -133,6 +133,11 @@ const REAR_LAYERS: { opacity: number, period: number, direction: 1 | -1, wheels:
 		]
 	}
 ];
+
+const REAR_METAL = { light: [ 0xb5, 0x8c, 0x43 ], dark: [ 0x62, 0x49, 0x22 ] };
+
+// The rear metal colour at a given brightness (1 is unchanged, 0 is black)
+const shade = (rgb: number[], brightness: number) => `rgb(${rgb.map(v => Math.round(v * brightness)).join(', ')})`;
 
 const BALANCE = { x: 152, y: 162, radius: 40 };
 const ESCAPE = { x: 352, y: 352, radius: 38, teeth: 15 };
@@ -162,7 +167,7 @@ const hairspring = (turns: number, inner: number, outer: number) => {
 
 export const ClockMechanism = () => {
 	const id = useId();
-	const rearMetal = `${id}-rear-metal`;
+	const rearMetal = (index: number) => `${id}-rear-metal-${index}`;
 	const bridge = `${id}-bridge`;
 	const shadow = `${id}-shadow`;
 	const escapeAngles = Array.from({ length: 8 }, (_, k) => k * 45);
@@ -170,10 +175,14 @@ export const ClockMechanism = () => {
 	return (
 		<svg {...stylex.props(styles.mechanism)} viewBox={`0 0 ${VIEW} ${VIEW}`} aria-hidden='true'>
 			<defs>
-				<linearGradient id={rearMetal} x1='0' y1='0' x2='1' y2='1'>
-					<stop offset='0' stopColor='#b58c43' />
-					<stop offset='1' stopColor='#624922' />
-				</linearGradient>
+				{
+					REAR_LAYERS.map((layer, index) => (
+						<linearGradient key={layer.brightness} id={rearMetal(index)} x1='0' y1='0' x2='1' y2='1'>
+							<stop offset='0' stopColor={shade(REAR_METAL.light, layer.brightness)} />
+							<stop offset='1' stopColor={shade(REAR_METAL.dark, layer.brightness)} />
+						</linearGradient>
+					))
+				}
 				<linearGradient id={bridge} x1='0' y1='0' x2='0.8' y2='1'>
 					<stop offset='0' stopColor='#e1bb6e' />
 					<stop offset='0.5' stopColor='#a57b35' />
@@ -189,15 +198,15 @@ export const ClockMechanism = () => {
 				<circle cx={C} cy={C} r={172} fill='none' stroke={GOLD} strokeWidth={1.5} strokeDasharray='2 6' opacity={0.7} />
 				<circle cx={C} cy={C} r={160} fill='none' stroke={GOLD_DARK} strokeWidth={1} opacity={0.6} />
 
-				{REAR_LAYERS.map(layer => (
-					<g key={layer.opacity} opacity={layer.opacity} transform={`translate(${C} ${C})`}>
+				{REAR_LAYERS.map((layer, index) => (
+					<g key={layer.brightness} transform={`translate(${C} ${C})`}>
 						<g
 							{...stylex.props(styles.moving, layer.direction === 1 ? styles.forward : styles.backward)}
 							style={{ animationDuration: `${layer.period}s` }}
 						>
 							<g transform={`translate(${-C} ${-C})`}>
 								{layer.wheels.map(wheel => (
-									<GearWheel key={`${wheel.x}-${wheel.y}`} wheel={{ ...wheel, period: layer.period / 25, direction: layer.direction === 1 ? -1 : 1 }} spokeCount={5} fill={`url(#${rearMetal})`} />
+									<GearWheel key={`${wheel.x}-${wheel.y}`} wheel={{ ...wheel, period: layer.period / 25, direction: layer.direction === 1 ? -1 : 1 }} spokeCount={5} fill={`url(#${rearMetal(index)})`} />
 								))}
 							</g>
 						</g>

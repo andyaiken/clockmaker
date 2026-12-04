@@ -24,6 +24,7 @@ import { useState } from 'react';
 interface Props {
 	game: Game;
 	player: Player;
+	editing: boolean;
 	onChange: (game: Game) => void;
 }
 
@@ -32,6 +33,89 @@ export const PlayerSidebar = (props: Props) => {
 	const player = props.player;
 	// A death waiting to be confirmed, because an ability might change it
 	const [ pendingDeath, setPendingDeath ] = useState<{ state: PlayerState, alerts: string[] } | null>(null);
+
+	if (props.editing) {
+		return (
+			<Spacer>
+				<Text>Player name</Text>
+				<TextBox
+					value={player.name}
+					onChange={name => props.onChange(PhaseLogic.setPlayerName(props.game, player.id, name))}
+				/>
+				<Expander label='Change character'>
+					<Chips
+						options={GameLogic.getAvailableCharacters(props.game).map(c => ({ id: c.id, label: c.name, role: c.role }))}
+						selectedIDs={player.character ? [ player.character.id ] : []}
+						onToggle={id => props.onChange(PhaseLogic.changeCharacter(props.game, player.id, id))}
+					/>
+				</Expander>
+				<Text>Alignment</Text>
+				<Segmented
+					options={[ AlignmentType.Good, AlignmentType.Evil ].map(alignment => ({ id: alignment, label: alignment }))}
+					selectedID={player.alignment}
+					onChange={id => {
+						if (id !== AlignmentType.Good && id !== AlignmentType.Evil) {
+							throw new Error(`Unknown alignment: ${id}`);
+						}
+						props.onChange(PhaseLogic.setAlignment(props.game, player.id, id));
+					}}
+				/>
+				<Text>State</Text>
+				<Segmented
+					block={true}
+					options={[
+						{
+							id: PlayerState.Alive,
+							label: <Text>Alive</Text>
+						},
+						{
+							id: PlayerState.DeadWithGhostVote,
+							label: <div><Text>Dead</Text><Text type='dimmed'>ghost vote</Text></div>
+						},
+						{
+							id: PlayerState.DeadWithoutGhostVote,
+							label: <div><Text>Dead</Text><Text type='dimmed'>vote used</Text></div>
+						}
+					]}
+					selectedID={pendingDeath?.state ?? player.state}
+					onChange={id => {
+						// Abilities that might change this death (eg the Mayor's) are shown before it's marked
+						const alerts = AlertLogic.getManualDeathAlerts(props.game, player.id);
+						if ((id !== PlayerState.Alive) && (alerts.length > 0)) {
+							setPendingDeath({ state: id as PlayerState, alerts: alerts });
+						} else {
+							setPendingDeath(null);
+							props.onChange(PhaseLogic.setPlayerState(props.game, player.id, id as PlayerState));
+						}
+					}}
+				/>
+				{
+					pendingDeath ?
+						<>
+							{pendingDeath.alerts.map(a => <Callout key={a} type='warning'><Text>{a}</Text></Callout>)}
+							<Spacer orientation='horizontal'>
+								<Button
+									type='danger'
+									label='Mark dead'
+									onClick={() => {
+										props.onChange(PhaseLogic.setPlayerState(props.game, player.id, pendingDeath.state));
+										setPendingDeath(null);
+									}}
+								/>
+								<Button label='Cancel' onClick={() => setPendingDeath(null)} />
+							</Spacer>
+						</>
+						: null
+				}
+				<Text>Seat</Text>
+				<Button icon={ArrowUpToLine} label='Put at top' disabled={props.game.players.indexOf(player) === (props.game.topSeat ?? 0)} onClick={() => props.onChange({ ...props.game, topSeat: props.game.players.indexOf(player) })} />
+				<Spacer orientation='horizontal'>
+					<Button icon={RotateCcw} label='Swap left' disabled={props.game.players.length < 2} onClick={() => props.onChange(PhaseLogic.movePlayer(props.game, player.id, 'anticlockwise'))} />
+					<Button icon={RotateCw} label='Swap right' disabled={props.game.players.length < 2} onClick={() => props.onChange(PhaseLogic.movePlayer(props.game, player.id, 'clockwise'))} />
+				</Spacer>
+			</Spacer>
+		);
+	}
 
 	return (
 		<Spacer>
@@ -49,86 +133,6 @@ export const PlayerSidebar = (props: Props) => {
 					/>
 					: null
 			}
-			<Expander label='Edit'>
-				<Spacer>
-					<Text>Player name</Text>
-					<TextBox
-						value={player.name}
-						onChange={name => props.onChange(PhaseLogic.setPlayerName(props.game, player.id, name))}
-					/>
-					<Expander label='Change character'>
-						<Chips
-							options={GameLogic.getAvailableCharacters(props.game).map(c => ({ id: c.id, label: c.name, role: c.role }))}
-							selectedIDs={player.character ? [ player.character.id ] : []}
-							onToggle={id => props.onChange(PhaseLogic.changeCharacter(props.game, player.id, id))}
-						/>
-					</Expander>
-					<Text>Alignment</Text>
-					<Segmented
-						options={[ AlignmentType.Good, AlignmentType.Evil ].map(alignment => ({ id: alignment, label: alignment }))}
-						selectedID={player.alignment}
-						onChange={id => {
-							if (id !== AlignmentType.Good && id !== AlignmentType.Evil) {
-								throw new Error(`Unknown alignment: ${id}`);
-							}
-							props.onChange(PhaseLogic.setAlignment(props.game, player.id, id));
-						}}
-					/>
-					<Text>State</Text>
-					<Segmented
-						block={true}
-						options={[
-							{
-								id: PlayerState.Alive,
-								label: <Text>Alive</Text>
-							},
-							{
-								id: PlayerState.DeadWithGhostVote,
-								label: <div><Text>Dead</Text><Text type='dimmed'>ghost vote</Text></div>
-							},
-							{
-								id: PlayerState.DeadWithoutGhostVote,
-								label: <div><Text>Dead</Text><Text type='dimmed'>vote used</Text></div>
-							}
-						]}
-						selectedID={pendingDeath?.state ?? player.state}
-						onChange={id => {
-							// Abilities that might change this death (eg the Mayor's) are shown before it's marked
-							const alerts = AlertLogic.getManualDeathAlerts(props.game, player.id);
-							if ((id !== PlayerState.Alive) && (alerts.length > 0)) {
-								setPendingDeath({ state: id as PlayerState, alerts: alerts });
-							} else {
-								setPendingDeath(null);
-								props.onChange(PhaseLogic.setPlayerState(props.game, player.id, id as PlayerState));
-							}
-						}}
-					/>
-					{
-						pendingDeath ?
-							<>
-								{pendingDeath.alerts.map(a => <Callout key={a} type='warning'><Text>{a}</Text></Callout>)}
-								<Spacer orientation='horizontal'>
-									<Button
-										type='danger'
-										label='Mark dead'
-										onClick={() => {
-											props.onChange(PhaseLogic.setPlayerState(props.game, player.id, pendingDeath.state));
-											setPendingDeath(null);
-										}}
-									/>
-									<Button label='Cancel' onClick={() => setPendingDeath(null)} />
-								</Spacer>
-							</>
-							: null
-					}
-					<Text>Seat</Text>
-					<Button icon={ArrowUpToLine} label='Put at top' disabled={props.game.players.indexOf(player) === (props.game.topSeat ?? 0)} onClick={() => props.onChange({ ...props.game, topSeat: props.game.players.indexOf(player) })} />
-					<Spacer orientation='horizontal'>
-						<Button icon={RotateCcw} label='Swap left' disabled={props.game.players.length < 2} onClick={() => props.onChange(PhaseLogic.movePlayer(props.game, player.id, 'anticlockwise'))} />
-						<Button icon={RotateCw} label='Swap right' disabled={props.game.players.length < 2} onClick={() => props.onChange(PhaseLogic.movePlayer(props.game, player.id, 'clockwise'))} />
-					</Spacer>
-				</Spacer>
-			</Expander>
 			{
 				player.death ?
 					<>

@@ -16,6 +16,8 @@ interface Props {
 	alignStart?: boolean;
 	disabled?: boolean;
 	block?: boolean;
+	// For a toggle: whether it's currently on; leave undefined for an ordinary button
+	pressed?: boolean;
 	onClick: () => void;
 }
 
@@ -112,6 +114,10 @@ export const buttonStyles = stylex.create({
 	alignStart: {
 		justifyContent: 'flex-start'
 	},
+	pressed: {
+		borderColor: palette.controlBorderHighlight,
+		backgroundColor: palette.controlFaceHighlight
+	},
 	disabled: {
 		cursor: 'default',
 		opacity: '0.5',
@@ -130,7 +136,8 @@ export const Button = (props: Props) => {
 		<button
 			type='button'
 			disabled={props.disabled}
-			{...stylex.props(buttonStyles.button, buttonStyles[ props.type || 'default' ], props.iconOnly && buttonStyles.iconOnly, props.block && buttonStyles.block, props.alignStart && buttonStyles.alignStart, props.disabled && buttonStyles.disabled)}
+			{...stylex.props(buttonStyles.button, buttonStyles[ props.type || 'default' ], props.iconOnly && buttonStyles.iconOnly, props.block && buttonStyles.block, props.alignStart && buttonStyles.alignStart, props.pressed && buttonStyles.pressed, props.disabled && buttonStyles.disabled)}
+			aria-pressed={props.pressed}
 			aria-label={props.description ?? (props.iconOnly ? props.label : undefined)}
 			title={props.description ?? (props.iconOnly ? props.label : undefined)}
 			onClick={props.onClick}

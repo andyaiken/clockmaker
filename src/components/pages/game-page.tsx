@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
-import { ChevronLeft, EyeOff, Presentation, X } from 'lucide-react';
+import { ChevronLeft, Edit, EyeOff, Presentation, X } from 'lucide-react';
 import { TopBar, gameSidebarPanelTitles } from '../panels/game/top-bar';
 import { font, palette, radius, space } from '../../tokens.stylex';
 import { sendNightCommand, useShortcuts } from '../../hooks/use-shortcuts';
@@ -166,6 +166,7 @@ export const GamePage = (props: Props) => {
 	const [ highlightedPlayerIDs, setHighlightedPlayerIDs ] = useState<string[]>([]);
 	const [ setupSelection, setSetupSelection ] = useState<SetupSelection | null>(null);
 	const [ reveal, setReveal ] = useState<Reveal | null>(null);
+	const [ editingPlayerInfo, setEditingPlayerInfo ] = useState<boolean>(false);
 	const [ revealBuilder, setRevealBuilder ] = useState<{ playerID: string | null } | null>(null);
 	const [ privacy, setPrivacy ] = useState(false);
 	const [ view, setView ] = useState<GrimoireView>('characters');
@@ -499,11 +500,18 @@ export const GamePage = (props: Props) => {
 										<div {...stylex.props(styles.inspectorTitle)}>
 											<Text type='h2'>{selectedPlayer.name}</Text>
 										</div>
+										<Button type='quiet' icon={Edit} iconOnly={true} label='Edit' pressed={editingPlayerInfo} onClick={() => setEditingPlayerInfo(current => !current)} />
 										<Button type='quiet' icon={Presentation} iconOnly={true} label='Show to player' onClick={() => setRevealBuilder({ playerID: selectedPlayer.id })} />
 										<Button type='quiet' icon={X} iconOnly={true} label='Close' onClick={() => setSelectedPlayerID(null)} />
 									</div>
 									<div {...stylex.props(styles.inspectorBody)}>
-										<PlayerSidebar key={selectedPlayer.id} game={game} player={selectedPlayer} onChange={props.onChange} />
+										<PlayerSidebar
+											key={selectedPlayer.id}
+											game={game}
+											player={selectedPlayer}
+											editing={editingPlayerInfo}
+											onChange={props.onChange}
+										/>
 									</div>
 								</div>
 								: null
