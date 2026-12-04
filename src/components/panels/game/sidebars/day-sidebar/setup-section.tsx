@@ -1,18 +1,25 @@
 import * as stylex from '@stylexjs/stylex';
-import { ChevronRight, Drama, type LucideIcon, Tags, UserPen } from 'lucide-react';
+import { ChevronRight, Dices, Drama, type LucideIcon, Tags, Undo2, UserPen } from 'lucide-react';
+import { Fragment, useState } from 'react';
 import { NightRail, type RailItem } from '../night-sidebar/night-rail.tsx';
 import { palette, radius, space } from '../../../../../tokens.stylex.ts';
+import { BuffetLogic } from '../../../../../logic/buffet-logic.ts';
 import { Button } from '../../../../controls/button.tsx';
 import { Callout } from '../../../../controls/callout.tsx';
+import { CharacterLogic } from '../../../../../logic/character-logic.ts';
 import { Chips } from '../../../../controls/chips.tsx';
 import { CompactCharacterPanel } from '../../../compact-character-panel.tsx';
+import { DraftPanel } from './draft-panel.tsx';
 import { Expander } from '../../../../controls/expander.tsx';
 import type { Game } from '../../../../../models/game.ts';
 import { GameLogic } from '../../../../../logic/game-logic.ts';
+import { GameMode } from '../../../../../enums/game-mode.ts';
 import { Group } from '../../../../controls/group.tsx';
+import { ListPickerLabel } from '../../../../controls/list-picker-label.tsx';
 import { ModifierPanel } from '../../../modifier/modifier-panel.tsx';
 import { PhaseLogic } from '../../../../../logic/phase-logic.ts';
 import { PhaseType } from '../../../../../enums/phase-type.ts';
+import { PickerButton } from '../../../../controls/picker-button.tsx';
 import { SeatingLogic } from '../../../../../logic/seating-logic.ts';
 import { SetupLogic } from '../../../../../logic/setup-logic.ts';
 import type { SetupSelection } from '../../../../../models/setup-selection.ts';
@@ -20,7 +27,6 @@ import { Spacer } from '../../../../controls/spacer.tsx';
 import { TargetOutline } from '../../../../controls/target-outline.tsx';
 import { Text } from '../../../../controls/text.tsx';
 import { TextBox } from '../../../../controls/textbox.tsx';
-import { useState } from 'react';
 
 interface Props {
 	game: Game;
@@ -68,6 +74,18 @@ const styles = stylex.create({
 	},
 	reminderContent: {
 		paddingBottom: space.md
+	},
+	// The seats in a buffet mode, one row each: the player, the type they were dealt, and what they picked
+	pickPlayer: {
+		display: 'flex',
+		flexDirection: 'column',
+		minWidth: 0
+	},
+	picks: {
+		display: 'grid',
+		gridTemplateColumns: 'minmax(0, 1fr) auto auto',
+		alignItems: 'center',
+		gap: space.sm
 	}
 });
 
@@ -85,11 +103,17 @@ export const SetupSection = (props: Props) => {
 	const named = players.filter(p => !SetupLogic.isDefaultName(p.name)).length;
 	const mods = SetupLogic.getSetupModifiers(props.game);
 	const unplaced = SetupLogic.getUnplacedModifiers(props.game).length;
+	// In the buffet modes there's no bag: each seat was dealt a type, and the player picks a character of it
+	const buffet = GameLogic.isBuffet(props.game.mode);
+	const whale = props.game.mode === GameMode.WhaleBuffet;
+	const sushi = props.game.mode === GameMode.SushiBuffet;
+	const uncast = SetupLogic.getUncastPlayers(props.game).length;
+	const seated = (props.game.bag.length === 0) && (uncast === 0);
 
 	const done: Record<Step, boolean> = {
 		names: named === players.length,
-		characters: props.game.bag.length === 0,
-		reminders: (props.game.bag.length === 0) && SetupLogic.isSetupComplete(props.game)
+		characters: seated,
+		reminders: seated && SetupLogic.isSetupComplete(props.game)
 	};
 
 	// Opens on the first step that isn't done yet, then stays where the Storyteller puts it
@@ -107,8 +131,17 @@ export const SetupSection = (props: Props) => {
 
 	const details: Record<Step, string> = {
 		names: done.names ? 'All named' : `${named} of ${players.length}`,
-		characters: done.characters ? 'All seated' : `${props.game.bag.length} to seat`,
-		reminders: done.reminders ? (mods.length > 0 ? 'All placed' : 'None needed') : (props.game.bag.length > 0 ? 'After seating' : `${unplaced} to place`)
+		characters: buffet
+			? (done.characters ? (sushi ? 'All drafted' : 'All picked') : `${uncast} to ${sushi ? 'draft' : 'pick'}`)
+			: (done.characters ? 'All seated' : `${props.game.bag.length} to seat`),
+		reminders: done.reminders ? (mods.length > 0 ? 'All placed' : 'None needed') : (!seated ? (buffet ? (sushi ? 'After drafting' : 'After picking') : 'After seating') : `${unplaced} to place`)
+	};
+
+	const getTitle = (id: Step) => {
+		if ((id === 'characters') && buffet) {
+			return sushi ? 'Draft' : 'Record Picks';
+		}
+		return steps.find(s => s.id === id)?.title ?? '';
 	};
 
 	const railItems: RailItem[] = steps.map(s => ({
@@ -116,13 +149,13 @@ export const SetupSection = (props: Props) => {
 		monogram: null,
 		icon: s.icon,
 		role: null,
-		title: s.title,
+		title: getTitle(s.id),
 		detail: details[ s.id ],
 		complete: done[ s.id ]
 	}));
 
 	const next = steps[ steps.findIndex(s => s.id === step) + 1 ];
-	const nextButton = next ? <Button type={done[ step ] ? 'primary' : 'default'} icon={ChevronRight} label={`Next: ${next.title}`} onClick={() => goTo(next.id)} /> : null;
+	const nextButton = next ? <Button type={done[ step ] ? 'primary' : 'default'} icon={ChevronRight} label={`Next: ${getTitle(next.id)}`} onClick={() => goTo(next.id)} /> : null;
 
 	const getNames = () => {
 		const duplicates = SetupLogic.getDuplicateNames(props.game);
@@ -159,7 +192,127 @@ export const SetupSection = (props: Props) => {
 		);
 	};
 
+	// Whale Buffet: who has been asked to reconsider, characters picked more than once, and bluffs that have been picked
+	const getWhaleChecks = () => {
+		const reconsidered = props.game.reconsidered;
+		const duplicates = BuffetLogic.getDuplicates(props.game);
+		// Bluffs are only checked once every pick is in, as a pick can still change until then
+		const bluffsInPlay = uncast === 0 ? BuffetLogic.getBluffsInPlay(props.game) : [];
+
+		return (
+			<>
+				{
+					duplicates.map(({ character, players: pickers }) => (
+						<Callout key={character.id} type='warning'>
+							<Spacer>
+								<Text>{character.name} has been picked by {pickers.map(p => p.name).join(' and ')}: one or more of the extras might be drunk.</Text>
+								<Text type='dimmed'>Select the players who are drunk.</Text>
+								<Chips
+									options={pickers.map(p => ({ id: p.id, label: p.name }))}
+									selectedIDs={pickers.filter(p => BuffetLogic.isStorytellerDrunk(props.game, p.id)).map(p => p.id)}
+									onToggle={id => props.onChange(BuffetLogic.setStorytellerDrunk(props.game, id, !BuffetLogic.isStorytellerDrunk(props.game, id)))}
+								/>
+							</Spacer>
+						</Callout>
+					))
+				}
+				{
+					bluffsInPlay.map(bluff => (
+						<Callout key={bluff.id} type='warning'>
+							<Spacer>
+								<Text>{bluff.name} is a bluff, but {BuffetLogic.getPickedBy(props.game, bluff.id).map(p => p.name).join(' and ')} picked it.</Text>
+								<div>
+									<Button icon={Dices} label={`Redraw ${bluff.name}`} onClick={() => props.onChange(BuffetLogic.redrawBluff(props.game, bluff.id))} />
+								</div>
+							</Spacer>
+						</Callout>
+					))
+				}
+				{
+					reconsidered.length > 0 ?
+						<Spacer>
+							<Text type='h3'>Reconsidered</Text>
+							<Text type='dimmed'>Evil learns these characters on Night 1. Deselect one to keep it from them.</Text>
+							<Chips
+								options={reconsidered.map(id => CharacterLogic.getCharacters().find(c => c.id === id)).filter(c => c !== undefined).map(c => ({ id: c.id, label: c.name, role: c.role }))}
+								selectedIDs={reconsidered}
+								onToggle={id => props.onChange(BuffetLogic.removeReconsidered(props.game, id))}
+							/>
+						</Spacer>
+						: null
+				}
+			</>
+		);
+	};
+
+	// Each seat's dealt type, which the Storyteller can change, and the character its player picked
+	// Players are already sitting down, so a seating rule that isn't met (eg the Marionette next to the Demon) is only a warning
+	const getPicks = () => {
+		const seatingProblems = SeatingLogic.getProblems(props.game);
+
+		return (
+			<>
+				{
+					seatingProblems.map(problem => (
+						<Callout key={`${problem.character.id}-${problem.text}`} type='warning'>
+							Seating isn&apos;t met: {problem.character.name}: {problem.text}
+						</Callout>
+					))
+				}
+				<Text>Record the character each player picks, from the type their seat was dealt. To change a seat&apos;s type, edit the player.</Text>
+				<Text type='dimmed'>{SetupLogic.countDealtRoles(props.game).map(({ role, count }) => `${count} ${count === 1 ? role : CharacterLogic.getPlural(role)}`).join(', ')}</Text>
+				<div {...stylex.props(styles.picks)}>
+					{
+						players.map(player => {
+							const options = SetupLogic.getPickOptions(props.game, player);
+							return (
+								<Fragment key={player.id}>
+									<div {...stylex.props(styles.pickPlayer)}>
+										<Text>{player.name}</Text>
+										<Text type='dimmed'>{player.dealtRole ?? 'No type'}</Text>
+									</div>
+									<PickerButton
+										label={player.character?.name ?? 'Not picked'}
+										title={`${player.name} picks`}
+										layout='compact-grid'
+										options={options.map(c => {
+											// Two players can pick the same character, so one that's taken is still offered, but says who has it
+											const others = BuffetLogic.getPickedBy(props.game, c.id).filter(p => p.id !== player.id);
+											return { id: c.id, label: others.length > 0 ? <ListPickerLabel title={c.name} subtitle={`Picked by ${others.map(p => p.name).join(', ')}`} /> : c.name };
+										})}
+										selectedID={player.character?.id ?? null}
+										disabled={options.length === 0}
+										onChange={id => props.onChange(SetupLogic.pickCharacter(props.game, player.id, id === player.character?.id ? null : id))}
+									/>
+									{
+										whale && player.character ?
+											<Button
+												type='quiet'
+												icon={Undo2}
+												iconOnly={true}
+												label={`Ask ${player.name} to reconsider the ${player.character.name}`}
+												onClick={() => props.onChange(BuffetLogic.askToReconsider(props.game, player.id))}
+											/>
+											: <span />
+									}
+								</Fragment>
+							);
+						})
+					}
+				</div>
+				{uncast === 0 ? <Callout type='information'>Every player has a character.</Callout> : null}
+				{whale ? getWhaleChecks() : null}
+			</>
+		);
+	};
+
 	const getCharacters = () => {
+		if (sushi) {
+			return <DraftPanel game={props.game} onChange={props.onChange} />;
+		}
+		if (buffet) {
+			return getPicks();
+		}
 		const seatingProblems = SeatingLogic.getProblems(props.game);
 		const seatingGuided = (props.game.bag.length > 0) && (props.setupSelection?.type === 'character')
 			&& (SeatingLogic.getSuggestedPlayerIDs(props.game, props.setupSelection.characterID) !== null);
@@ -217,8 +370,8 @@ export const SetupSection = (props: Props) => {
 	};
 
 	const getReminders = () => {
-		if (props.game.bag.length > 0) {
-			return <Callout type='information'>Seat every character first: the reminders to place depend on who is in play.</Callout>;
+		if (!seated) {
+			return <Callout type='information'>{buffet ? (sushi ? 'Finish the draft first' : 'Record every pick first') : 'Seat every character first'}: the reminders to place depend on who is in play.</Callout>;
 		}
 		if (mods.length === 0) {
 			return <Callout type='information'>No reminders need placing for these characters.</Callout>;
@@ -313,7 +466,7 @@ export const SetupSection = (props: Props) => {
 			<NightRail label='Setup steps' fill={true} items={railItems} selectedID={step} onSelect={id => goTo(id as Step)} />
 			<Group>
 				<Spacer>
-					<Text type='h3'>{steps.find(s => s.id === step)?.title}</Text>
+					<Text type='h3'>{getTitle(step)}</Text>
 					{step === 'names' ? getNames() : null}
 					{step === 'characters' ? getCharacters() : null}
 					{step === 'reminders' ? getReminders() : null}

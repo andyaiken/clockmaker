@@ -12,11 +12,13 @@ import { Expander } from '../../../controls/expander.tsx';
 import type { Game } from '../../../../models/game.ts';
 import { GameLogic } from '../../../../logic/game-logic.ts';
 import { PhaseLogic } from '../../../../logic/phase-logic.ts';
+import { PhaseType } from '../../../../enums/phase-type.ts';
 import type { Player } from '../../../../models/player.ts';
 import { PlayerRemindersPanel } from '../player-reminders-panel.tsx';
 import { PlayerState } from '../../../../enums/player-state.ts';
 import { RoleType } from '../../../../enums/role-type.ts';
 import { Segmented } from '../../../controls/segmented.tsx';
+import { SetupLogic } from '../../../../logic/setup-logic.ts';
 import { Spacer } from '../../../controls/spacer.tsx';
 import { Text } from '../../../controls/text.tsx';
 import { TextBox } from '../../../controls/textbox.tsx';
@@ -50,6 +52,19 @@ export const PlayerSidebar = (props: Props) => {
 						onToggle={id => props.onChange(PhaseLogic.changeCharacter(props.game, player.id, id))}
 					/>
 				</Expander>
+				{
+					// In the buffet modes, the Storyteller can change the type a seat was dealt until the game begins
+					player.dealtRole && (props.game.phase.type === PhaseType.Setup) ?
+						<>
+							<Text>Dealt type</Text>
+							<Segmented
+								options={SetupLogic.dealtRoles.map(r => ({ id: r, label: r }))}
+								selectedID={player.dealtRole}
+								onChange={id => props.onChange(SetupLogic.setDealtRole(props.game, player.id, id as RoleType))}
+							/>
+						</>
+						: null
+				}
 				<Text>Alignment</Text>
 				<Segmented
 					options={[ AlignmentType.Good, AlignmentType.Evil ].map(alignment => ({ id: alignment, label: alignment }))}

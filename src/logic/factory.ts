@@ -2,15 +2,17 @@ import type { Alert, AlertCondition, AlertEvent, AlertSubject } from '../models/
 import type { AnswerRule, CharacterChange, ChoiceOutcome, ChoiceRestriction, ShowPlayer, ShowPlayerAlignment, ShowPlayerBluffsAre, ShowPlayerCharacter, ShowPlayerChooseCharacters, ShowPlayerChoosePlayers, ShowPlayerChooseYesNo, ShowPlayerDemonIs, ShowPlayerGrimoire, ShowPlayerMinionsAre, ShowPlayerNumber, ShowPlayerPlayer, ShowPlayerPrompt, ShowPlayerRole, ShowPlayerStorytellerAction, ShowPlayerYesNo, ShowPlayerYouAre } from '../models/show-player';
 import type { BagAdjustment, BagAdjustmentAddCharacter, BagAdjustmentAllowDuplicates, BagAdjustmentChangeRoleCount, BagAdjustmentReplaceRole, BagAdjustmentSetRoleCount } from '../models/bag-adjustment';
 import type { BagModifier, Modifier, PlayerModifier, SeatingModifier } from '../models/modifier';
-import type { Character, Jinx } from '../models/character';
+import type { BuffetRules, Character, Jinx } from '../models/character';
 import type { Day, Nomination } from '../models/day';
 import type { Effect, EffectBelievesTheyAre, EffectCanRegisterAs, EffectHasTheAbilityOf, EffectHasVoteModified, EffectHasWinCondition, EffectIsDrunk, EffectIsMadAs, EffectIsPoisoned, EffectIsProtected, EffectIsWoken, EffectKeepsAbility } from '../models/effect';
 import type { Night, NightStepRecord } from '../models/night';
 import type { SeatingRequirement, SeatingRequirementInLine, SeatingRequirementNeighbours, SeatingRequirementNeighboursSameAlignment } from '../models/seating-requirement';
+import type { AbilityStyle } from '../enums/ability-style';
 import { AlignmentType } from '../enums/alignment-type';
 import { BagAdjustmentType } from '../enums/bag-adjustment-type';
 import { EffectType } from '../enums/effect-type';
 import type { Game } from '../models/game';
+import { GameMode } from '../enums/game-mode';
 import type { LogEntry } from '../models/log-entry';
 import { ModifierType } from '../enums/modifier-type';
 import type { Phase } from '../models/phase';
@@ -39,7 +41,7 @@ export class Factory {
 		};
 	};
 
-	static createCharacter = (data: { id: string, name?: string, role?: RoleType, ability?: string, wakesFirstNight?: ShowPlayer[], wakesOtherNights?: ShowPlayer[], modifiers?: Modifier[], jinxes?: Jinx[], alerts?: Alert[], wakesAfterDeath?: boolean, isHomebrew?: boolean, nightOrder?: { firstNight: string | null, otherNights: string | null } }): Character => {
+	static createCharacter = (data: { id: string, name?: string, role?: RoleType, ability?: string, wakesFirstNight?: ShowPlayer[], wakesOtherNights?: ShowPlayer[], modifiers?: Modifier[], jinxes?: Jinx[], alerts?: Alert[], wakesAfterDeath?: boolean, isHomebrew?: boolean, nightOrder?: { firstNight: string | null, otherNights: string | null }, buffet?: BuffetRules, abilityStyle?: AbilityStyle }): Character => {
 		return {
 			id: data.id,
 			name: data.name || '',
@@ -51,6 +53,8 @@ export class Factory {
 			jinxes: data.jinxes || [],
 			alerts: data.alerts || [],
 			...(data.wakesAfterDeath ? { wakesAfterDeath: true } : {}),
+			...(data.buffet ? { buffet: data.buffet } : {}),
+			...(data.abilityStyle ? { abilityStyle: data.abilityStyle } : {}),
 			...(data.isHomebrew ? { isHomebrew: true, nightOrder: data.nightOrder ?? { firstNight: null, otherNights: null } } : {})
 		};
 	};
@@ -501,7 +505,7 @@ export class Factory {
 		return Factory.createShowPlayerChooseYesNo({ id: data.id, text: 'Do you want to use your ability?', note: data.note, gate: true });
 	};
 
-	static createGame = (data: { players: number, script: Script, bag: Character[], bluffs: Character[], otherCharacters?: Character[] }): Game => {
+	static createGame = (data: { players: number, script: Script, bag: Character[], bluffs: Character[], otherCharacters?: Character[], mode?: GameMode }): Game => {
 		const players = [];
 		for (let n = 0; n < data.players; ++n) {
 			const p = Factory.createPlayer({ name: `Seat ${n + 1}` });
@@ -510,6 +514,7 @@ export class Factory {
 
 		return {
 			id: Utility.guid(),
+			mode: data.mode ?? GameMode.Standard,
 			script: Utility.copy(data.script),
 			players: players,
 			bag: Utility.copy(data.bag),
@@ -522,7 +527,9 @@ export class Factory {
 				days: [],
 				log: []
 			},
-			notes: ''
+			notes: '',
+			reconsidered: [],
+			draft: null
 		};
 	};
 
@@ -533,7 +540,8 @@ export class Factory {
 			character: null,
 			alignment: data.alignment || AlignmentType.Good,
 			state: PlayerState.Alive,
-			death: null
+			death: null,
+			dealtRole: null
 		};
 	};
 

@@ -1,10 +1,11 @@
 import type { Alert, AlertCondition, AlertEvent, AlertSubject } from '../models/alert';
 import type { AnswerRule, ShowPlayer } from '../models/show-player';
 import type { BagModifier, PlayerModifier, SeatingModifier } from '../models/modifier';
+import type { BuffetRules, Character } from '../models/character';
+import type { AbilityStyle } from '../enums/ability-style';
 import { AlignmentType } from '../enums/alignment-type';
 import type { BagAdjustment } from '../models/bag-adjustment';
 import { BagAdjustmentType } from '../enums/bag-adjustment-type';
-import type { Character } from '../models/character';
 import { CharacterLogic } from './character-logic';
 import { DescriptionLogic } from './description-logic';
 import type { Effect } from '../models/effect';
@@ -373,6 +374,28 @@ export class HomebrewEditorLogic {
 	};
 
 	// Puts a bag or seating modifier in place of the one it has (or takes it away, given null); setup modifiers go first
+	// Sets how the ability is used; null leaves it unset
+	static setAbilityStyle = (character: Character, style: AbilityStyle | null): Character => {
+		const { abilityStyle: _, ...rest } = character;
+		return style ? { ...rest, abilityStyle: style } : rest;
+	};
+
+	// The types a player can be dealt in the buffet modes
+	static dealtTypes = [ RoleType.Townsfolk, RoleType.Outsider, RoleType.Minion, RoleType.Demon ];
+
+	// Changes the character's buffet rules, leaving out any that are off so a character with none has no buffet field at all
+	static setBuffetRules = (character: Character, changes: Partial<BuffetRules>): Character => {
+		const merged: BuffetRules = { ...character.buffet, ...changes };
+		const rules: BuffetRules = {
+			...(merged.banned ? { banned: true } : {}),
+			...((merged.pickableBy?.length ?? 0) > 0 ? { pickableBy: merged.pickableBy } : {}),
+			...(merged.changesAlignment ? { changesAlignment: true } : {}),
+			...(merged.torExcluded ? { torExcluded: true } : {})
+		};
+		const { buffet: _, ...rest } = character;
+		return Object.keys(rules).length > 0 ? { ...rest, buffet: rules } : rest;
+	};
+
 	static setSetupModifier = (character: Character, type: ModifierType.BagModifier | ModifierType.SeatingModifier, modifier: BagModifier | SeatingModifier | null): Character => {
 		const others = character.modifiers.filter(m => m.type !== type);
 		return { ...character, modifiers: modifier ? [ modifier, ...others ] : others };

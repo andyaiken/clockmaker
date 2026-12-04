@@ -1,3 +1,4 @@
+import { AbilityStyle } from '../../enums/ability-style';
 import { AlignmentType } from '../../enums/alignment-type';
 import type { Character } from '../../models/character';
 import { Factory } from '../../logic/factory';
@@ -7,6 +8,7 @@ export const Townsfolk: Character[] = [
 	Factory.createCharacter({
 		id: 'acrobat',
 		role: RoleType.Townsfolk,
+		abilityStyle: AbilityStyle.EachNightStar,
 		wakesOtherNights: [
 			Factory.createShowPlayerChoosePlayers({
 				id: 'acrobat_other_1',
@@ -27,6 +29,7 @@ export const Townsfolk: Character[] = [
 	Factory.createCharacter({
 		id: 'alchemist',
 		role: RoleType.Townsfolk,
+		abilityStyle: AbilityStyle.Passive,
 		wakesFirstNight: [
 			Factory.createShowPlayerCharacter({
 				id: 'alchemist_first_1',
@@ -55,6 +58,7 @@ export const Townsfolk: Character[] = [
 	Factory.createCharacter({
 		id: 'alsaahir',
 		role: RoleType.Townsfolk,
+		abilityStyle: AbilityStyle.PublicStatement,
 		modifiers: [
 			Factory.createPlayerModifier({
 				id: 'alsaahir_win_condition',
@@ -73,6 +77,7 @@ export const Townsfolk: Character[] = [
 	Factory.createCharacter({
 		id: 'amnesiac',
 		role: RoleType.Townsfolk,
+		abilityStyle: AbilityStyle.Day,
 		wakesFirstNight: [
 			Factory.createShowPlayerStorytellerAction({
 				id: 'amnesiac_first_1',
@@ -97,6 +102,7 @@ export const Townsfolk: Character[] = [
 	Factory.createCharacter({
 		id: 'artist',
 		role: RoleType.Townsfolk,
+		abilityStyle: AbilityStyle.OncePerGame,
 		modifiers: [
 			Factory.createPlayerModifier({
 				id: 'artist_no_ability',
@@ -109,6 +115,8 @@ export const Townsfolk: Character[] = [
 	Factory.createCharacter({
 		id: 'atheist',
 		role: RoleType.Townsfolk,
+		abilityStyle: AbilityStyle.Passive,
+		buffet: { banned: true },
 		modifiers: [
 			Factory.createBagModifier({
 				id: 'atheist_mod',
@@ -142,6 +150,7 @@ export const Townsfolk: Character[] = [
 	Factory.createCharacter({
 		id: 'balloonist',
 		role: RoleType.Townsfolk,
+		abilityStyle: AbilityStyle.EachNight,
 		wakesFirstNight: [
 			Factory.createShowPlayerPlayer({
 				id: 'balloonist_first_1',
@@ -196,6 +205,7 @@ export const Townsfolk: Character[] = [
 	Factory.createCharacter({
 		id: 'banshee',
 		role: RoleType.Townsfolk,
+		abilityStyle: AbilityStyle.Triggered,
 		wakesAfterDeath: true,
 		alerts: [
 			Factory.createAlert({
@@ -229,6 +239,8 @@ export const Townsfolk: Character[] = [
 	Factory.createCharacter({
 		id: 'bountyhunter',
 		role: RoleType.Townsfolk,
+		abilityStyle: AbilityStyle.FirstNight,
+		buffet: { changesAlignment: true },
 		wakesFirstNight: [
 			Factory.createShowPlayerPlayer({
 				id: 'bounty_hunter_first_1',
@@ -284,6 +296,7 @@ export const Townsfolk: Character[] = [
 	Factory.createCharacter({
 		id: 'cannibal',
 		role: RoleType.Townsfolk,
+		abilityStyle: AbilityStyle.Passive,
 		modifiers: [
 			Factory.createPlayerModifier({
 				id: 'cannibal_has_ability',
@@ -320,6 +333,7 @@ export const Townsfolk: Character[] = [
 	Factory.createCharacter({
 		id: 'chambermaid',
 		role: RoleType.Townsfolk,
+		abilityStyle: AbilityStyle.EachNight,
 		wakesFirstNight: [
 			Factory.createShowPlayerChoosePlayers({
 				id: 'chambermaid_first_1',
@@ -352,6 +366,7 @@ export const Townsfolk: Character[] = [
 	Factory.createCharacter({
 		id: 'chef',
 		role: RoleType.Townsfolk,
+		abilityStyle: AbilityStyle.FirstNight,
 		wakesFirstNight: [
 			Factory.createShowPlayerNumber({
 				id: 'chef_first_1',
@@ -364,6 +379,7 @@ export const Townsfolk: Character[] = [
 	Factory.createCharacter({
 		id: 'choirboy',
 		role: RoleType.Townsfolk,
+		abilityStyle: AbilityStyle.Triggered,
 		alerts: [
 			Factory.createAlert({
 				id: 'choirboy_king',
@@ -396,6 +412,7 @@ export const Townsfolk: Character[] = [
 	Factory.createCharacter({
 		id: 'clockmaker',
 		role: RoleType.Townsfolk,
+		abilityStyle: AbilityStyle.FirstNight,
 		wakesFirstNight: [
 			Factory.createShowPlayerNumber({
 				id: 'clockmaker_first_1',
@@ -408,6 +425,7 @@ export const Townsfolk: Character[] = [
 	Factory.createCharacter({
 		id: 'courtier',
 		role: RoleType.Townsfolk,
+		abilityStyle: AbilityStyle.OncePerGame,
 		wakesFirstNight: [
 			Factory.createShowPlayerUseAbility({ id: 'courtier_first_use' }),
 			Factory.createShowPlayerChooseCharacters({
@@ -453,6 +471,8 @@ export const Townsfolk: Character[] = [
 	Factory.createCharacter({
 		id: 'cultleader',
 		role: RoleType.Townsfolk,
+		abilityStyle: AbilityStyle.EachNight,
+		buffet: { changesAlignment: true },
 		wakesFirstNight: [
 			Factory.createShowPlayerAlignment({
 				id: 'cult_leader_first_1',
@@ -485,6 +505,7 @@ export const Townsfolk: Character[] = [
 	Factory.createCharacter({
 		id: 'dreamer',
 		role: RoleType.Townsfolk,
+		abilityStyle: AbilityStyle.EachNight,
 		wakesFirstNight: [
 			Factory.createShowPlayerChoosePlayers({
 				id: 'dreamer_first_1',
@@ -519,6 +540,7 @@ export const Townsfolk: Character[] = [
 	Factory.createCharacter({
 		id: 'empath',
 		role: RoleType.Townsfolk,
+		abilityStyle: AbilityStyle.EachNight,
 		wakesFirstNight: [
 			Factory.createShowPlayerNumber({
 				id: 'empath_first_1',
@@ -539,6 +561,8 @@ export const Townsfolk: Character[] = [
 	Factory.createCharacter({
 		id: 'engineer',
 		role: RoleType.Townsfolk,
+		abilityStyle: AbilityStyle.OncePerGame,
+		buffet: { banned: true },
 		wakesFirstNight: [
 			Factory.createShowPlayerUseAbility({ id: 'engineer_first_use' }),
 			Factory.createShowPlayerChooseCharacters({
@@ -573,6 +597,7 @@ export const Townsfolk: Character[] = [
 	Factory.createCharacter({
 		id: 'exorcist',
 		role: RoleType.Townsfolk,
+		abilityStyle: AbilityStyle.EachNightStar,
 		wakesOtherNights: [
 			Factory.createShowPlayerChoosePlayers({
 				id: 'exorcist_other_1',
@@ -611,6 +636,7 @@ export const Townsfolk: Character[] = [
 	Factory.createCharacter({
 		id: 'farmer',
 		role: RoleType.Townsfolk,
+		abilityStyle: AbilityStyle.Triggered,
 		wakesAfterDeath: true,
 		alerts: [
 			Factory.createAlert({
@@ -630,6 +656,7 @@ export const Townsfolk: Character[] = [
 	Factory.createCharacter({
 		id: 'fisherman',
 		role: RoleType.Townsfolk,
+		abilityStyle: AbilityStyle.OncePerGame,
 		modifiers: [
 			Factory.createPlayerModifier({
 				id: 'fisherman_no_ability',
@@ -642,6 +669,7 @@ export const Townsfolk: Character[] = [
 	Factory.createCharacter({
 		id: 'flowergirl',
 		role: RoleType.Townsfolk,
+		abilityStyle: AbilityStyle.EachNightStar,
 		wakesOtherNights: [
 			Factory.createShowPlayerYesNo({
 				id: 'flowergirl_other_1',
@@ -668,6 +696,7 @@ export const Townsfolk: Character[] = [
 	Factory.createCharacter({
 		id: 'fool',
 		role: RoleType.Townsfolk,
+		abilityStyle: AbilityStyle.Triggered,
 		modifiers: [
 			Factory.createPlayerModifier({
 				id: 'fool_cannot_die',
@@ -693,6 +722,7 @@ export const Townsfolk: Character[] = [
 	Factory.createCharacter({
 		id: 'fortuneteller',
 		role: RoleType.Townsfolk,
+		abilityStyle: AbilityStyle.EachNight,
 		wakesFirstNight: [
 			Factory.createShowPlayerChoosePlayers({
 				id: 'fortune_teller_first_1',
@@ -742,6 +772,7 @@ export const Townsfolk: Character[] = [
 	Factory.createCharacter({
 		id: 'gambler',
 		role: RoleType.Townsfolk,
+		abilityStyle: AbilityStyle.EachNightStar,
 		wakesOtherNights: [
 			Factory.createShowPlayerChoosePlayers({
 				id: 'gambler_other_1',
@@ -769,6 +800,7 @@ export const Townsfolk: Character[] = [
 	Factory.createCharacter({
 		id: 'general',
 		role: RoleType.Townsfolk,
+		abilityStyle: AbilityStyle.EachNight,
 		wakesFirstNight: [
 			Factory.createShowPlayerAlignment({
 				id: 'general_first_1',
@@ -787,6 +819,7 @@ export const Townsfolk: Character[] = [
 	Factory.createCharacter({
 		id: 'gossip',
 		role: RoleType.Townsfolk,
+		abilityStyle: AbilityStyle.PublicStatement,
 		wakesOtherNights: [
 			Factory.createShowPlayerStorytellerAction({
 				id: 'gossip_other_1',
@@ -805,6 +838,7 @@ export const Townsfolk: Character[] = [
 	Factory.createCharacter({
 		id: 'grandmother',
 		role: RoleType.Townsfolk,
+		abilityStyle: AbilityStyle.FirstNight,
 		alerts: [
 			Factory.createAlert({
 				id: 'grandmother_grandchild',
@@ -847,6 +881,7 @@ export const Townsfolk: Character[] = [
 	Factory.createCharacter({
 		id: 'highpriestess',
 		role: RoleType.Townsfolk,
+		abilityStyle: AbilityStyle.EachNight,
 		wakesFirstNight: [
 			Factory.createShowPlayerPlayer({
 				id: 'high_priestess_first_1',
@@ -863,6 +898,7 @@ export const Townsfolk: Character[] = [
 	Factory.createCharacter({
 		id: 'huntsman',
 		role: RoleType.Townsfolk,
+		abilityStyle: AbilityStyle.OncePerGame,
 		wakesFirstNight: [
 			Factory.createShowPlayerUseAbility({ id: 'huntsman_first_use' }),
 			Factory.createShowPlayerChoosePlayers({
@@ -908,6 +944,7 @@ export const Townsfolk: Character[] = [
 	Factory.createCharacter({
 		id: 'innkeeper',
 		role: RoleType.Townsfolk,
+		abilityStyle: AbilityStyle.EachNightStar,
 		wakesOtherNights: [
 			Factory.createShowPlayerChoosePlayers({
 				id: 'innkeeper_other_1',
@@ -949,6 +986,7 @@ export const Townsfolk: Character[] = [
 	Factory.createCharacter({
 		id: 'investigator',
 		role: RoleType.Townsfolk,
+		abilityStyle: AbilityStyle.FirstNight,
 		wakesFirstNight: [
 			Factory.createShowPlayerCharacter({
 				id: 'investigator_first_1',
@@ -985,6 +1023,7 @@ export const Townsfolk: Character[] = [
 	Factory.createCharacter({
 		id: 'juggler',
 		role: RoleType.Townsfolk,
+		abilityStyle: AbilityStyle.PublicStatement,
 		wakesOtherNights: [
 			Factory.createShowPlayerNumber({
 				id: 'juggler_other_1',
@@ -1006,6 +1045,7 @@ export const Townsfolk: Character[] = [
 	Factory.createCharacter({
 		id: 'king',
 		role: RoleType.Townsfolk,
+		abilityStyle: AbilityStyle.EachNight,
 		wakesOtherNights: [
 			Factory.createShowPlayerCharacter({
 				id: 'king_other_1',
@@ -1045,6 +1085,7 @@ export const Townsfolk: Character[] = [
 	Factory.createCharacter({
 		id: 'knight',
 		role: RoleType.Townsfolk,
+		abilityStyle: AbilityStyle.FirstNight,
 		wakesFirstNight: [
 			Factory.createShowPlayerPlayer({
 				id: 'knight_first_1',
@@ -1069,6 +1110,7 @@ export const Townsfolk: Character[] = [
 	Factory.createCharacter({
 		id: 'librarian',
 		role: RoleType.Townsfolk,
+		abilityStyle: AbilityStyle.FirstNight,
 		wakesFirstNight: [
 			Factory.createShowPlayerCharacter({
 				id: 'librarian_first_1',
@@ -1105,6 +1147,7 @@ export const Townsfolk: Character[] = [
 	Factory.createCharacter({
 		id: 'lycanthrope',
 		role: RoleType.Townsfolk,
+		abilityStyle: AbilityStyle.EachNightStar,
 		wakesOtherNights: [
 			Factory.createShowPlayerChoosePlayers({
 				id: 'lycanthrope_other_1',
@@ -1142,6 +1185,8 @@ export const Townsfolk: Character[] = [
 	Factory.createCharacter({
 		id: 'magician',
 		role: RoleType.Townsfolk,
+		abilityStyle: AbilityStyle.Passive,
+		buffet: { torExcluded: true },
 		wakesFirstNight: [
 			Factory.createShowPlayerStorytellerAction({
 				id: 'magician_first_1',
@@ -1152,6 +1197,7 @@ export const Townsfolk: Character[] = [
 	Factory.createCharacter({
 		id: 'mathematician',
 		role: RoleType.Townsfolk,
+		abilityStyle: AbilityStyle.EachNight,
 		wakesFirstNight: [
 			Factory.createShowPlayerNumber({
 				id: 'mathematician_first_1',
@@ -1179,6 +1225,7 @@ export const Townsfolk: Character[] = [
 	Factory.createCharacter({
 		id: 'mayor',
 		role: RoleType.Townsfolk,
+		abilityStyle: AbilityStyle.Passive,
 		alerts: [
 			Factory.createAlert({
 				id: 'mayor_bounce',
@@ -1205,6 +1252,7 @@ export const Townsfolk: Character[] = [
 	Factory.createCharacter({
 		id: 'minstrel',
 		role: RoleType.Townsfolk,
+		abilityStyle: AbilityStyle.Triggered,
 		alerts: [
 			Factory.createAlert({
 				id: 'minstrel_minion',
@@ -1225,6 +1273,7 @@ export const Townsfolk: Character[] = [
 	Factory.createCharacter({
 		id: 'monk',
 		role: RoleType.Townsfolk,
+		abilityStyle: AbilityStyle.EachNightStar,
 		wakesOtherNights: [
 			Factory.createShowPlayerChoosePlayers({
 				id: 'monk_other_1',
@@ -1256,6 +1305,7 @@ export const Townsfolk: Character[] = [
 	Factory.createCharacter({
 		id: 'nightwatchman',
 		role: RoleType.Townsfolk,
+		abilityStyle: AbilityStyle.OncePerGame,
 		wakesFirstNight: [
 			Factory.createShowPlayerUseAbility({ id: 'nightwatchman_first_use' }),
 			Factory.createShowPlayerChoosePlayers({
@@ -1315,6 +1365,7 @@ export const Townsfolk: Character[] = [
 	Factory.createCharacter({
 		id: 'noble',
 		role: RoleType.Townsfolk,
+		abilityStyle: AbilityStyle.FirstNight,
 		wakesFirstNight: [
 			Factory.createShowPlayerPlayer({
 				id: 'noble_first_1',
@@ -1338,6 +1389,7 @@ export const Townsfolk: Character[] = [
 	Factory.createCharacter({
 		id: 'oracle',
 		role: RoleType.Townsfolk,
+		abilityStyle: AbilityStyle.EachNightStar,
 		wakesOtherNights: [
 			Factory.createShowPlayerNumber({
 				id: 'oracle_other_1',
@@ -1350,6 +1402,7 @@ export const Townsfolk: Character[] = [
 	Factory.createCharacter({
 		id: 'pacifist',
 		role: RoleType.Townsfolk,
+		abilityStyle: AbilityStyle.Passive,
 		alerts: [
 			Factory.createAlert({
 				id: 'pacifist_good',
@@ -1362,6 +1415,7 @@ export const Townsfolk: Character[] = [
 	Factory.createCharacter({
 		id: 'philosopher',
 		role: RoleType.Townsfolk,
+		abilityStyle: AbilityStyle.OncePerGame,
 		wakesFirstNight: [
 			Factory.createShowPlayerUseAbility({ id: 'philosopher_first_use' }),
 			Factory.createShowPlayerChooseCharacters({
@@ -1417,6 +1471,7 @@ export const Townsfolk: Character[] = [
 	Factory.createCharacter({
 		id: 'pixie',
 		role: RoleType.Townsfolk,
+		abilityStyle: AbilityStyle.FirstNight,
 		wakesFirstNight: [
 			Factory.createShowPlayerCharacter({
 				id: 'pixie_first_1',
@@ -1450,6 +1505,8 @@ export const Townsfolk: Character[] = [
 	Factory.createCharacter({
 		id: 'poppygrower',
 		role: RoleType.Townsfolk,
+		abilityStyle: AbilityStyle.Passive,
+		buffet: { torExcluded: true },
 		wakesFirstNight: [
 			Factory.createShowPlayerStorytellerAction({
 				id: 'poppy_grower_first_1',
@@ -1460,6 +1517,7 @@ export const Townsfolk: Character[] = [
 	Factory.createCharacter({
 		id: 'preacher',
 		role: RoleType.Townsfolk,
+		abilityStyle: AbilityStyle.EachNight,
 		wakesFirstNight: [
 			Factory.createShowPlayerChoosePlayers({
 				id: 'preacher_first_1',
@@ -1504,6 +1562,7 @@ export const Townsfolk: Character[] = [
 	Factory.createCharacter({
 		id: 'princess',
 		role: RoleType.Townsfolk,
+		abilityStyle: AbilityStyle.Day,
 		modifiers: [
 			Factory.createPlayerModifier({
 				id: 'princess_safe',
@@ -1516,6 +1575,7 @@ export const Townsfolk: Character[] = [
 	Factory.createCharacter({
 		id: 'professor',
 		role: RoleType.Townsfolk,
+		abilityStyle: AbilityStyle.OncePerGame,
 		wakesOtherNights: [
 			Factory.createShowPlayerUseAbility({ id: 'professor_other_use' }),
 			Factory.createShowPlayerChoosePlayers({
@@ -1546,6 +1606,7 @@ export const Townsfolk: Character[] = [
 	Factory.createCharacter({
 		id: 'ravenkeeper',
 		role: RoleType.Townsfolk,
+		abilityStyle: AbilityStyle.Triggered,
 		wakesAfterDeath: true,
 		alerts: [
 			Factory.createAlert({
@@ -1574,6 +1635,7 @@ export const Townsfolk: Character[] = [
 	Factory.createCharacter({
 		id: 'sage',
 		role: RoleType.Townsfolk,
+		abilityStyle: AbilityStyle.Triggered,
 		wakesAfterDeath: true,
 		alerts: [
 			Factory.createAlert({
@@ -1595,6 +1657,7 @@ export const Townsfolk: Character[] = [
 	Factory.createCharacter({
 		id: 'sailor',
 		role: RoleType.Townsfolk,
+		abilityStyle: AbilityStyle.EachNight,
 		wakesFirstNight: [
 			Factory.createShowPlayerChoosePlayers({
 				id: 'sailor_first_1',
@@ -1646,11 +1709,13 @@ export const Townsfolk: Character[] = [
 	}),
 	Factory.createCharacter({
 		id: 'savant',
-		role: RoleType.Townsfolk
+		role: RoleType.Townsfolk,
+		abilityStyle: AbilityStyle.Day
 	}),
 	Factory.createCharacter({
 		id: 'seamstress',
 		role: RoleType.Townsfolk,
+		abilityStyle: AbilityStyle.OncePerGame,
 		wakesFirstNight: [
 			Factory.createShowPlayerUseAbility({ id: 'seamstress_first_use' }),
 			Factory.createShowPlayerChoosePlayers({
@@ -1697,6 +1762,7 @@ export const Townsfolk: Character[] = [
 	Factory.createCharacter({
 		id: 'shugenja',
 		role: RoleType.Townsfolk,
+		abilityStyle: AbilityStyle.FirstNight,
 		wakesFirstNight: [
 			Factory.createShowPlayerPrompt({
 				id: 'shugenja_first_1',
@@ -1708,6 +1774,7 @@ export const Townsfolk: Character[] = [
 	Factory.createCharacter({
 		id: 'slayer',
 		role: RoleType.Townsfolk,
+		abilityStyle: AbilityStyle.OncePerGame,
 		modifiers: [
 			Factory.createPlayerModifier({
 				id: 'slayer_no_ability',
@@ -1720,6 +1787,7 @@ export const Townsfolk: Character[] = [
 	Factory.createCharacter({
 		id: 'snakecharmer',
 		role: RoleType.Townsfolk,
+		abilityStyle: AbilityStyle.EachNight,
 		wakesFirstNight: [
 			Factory.createShowPlayerChoosePlayers({
 				id: 'snake_charmer_first_1',
@@ -1769,6 +1837,7 @@ export const Townsfolk: Character[] = [
 	Factory.createCharacter({
 		id: 'soldier',
 		role: RoleType.Townsfolk,
+		abilityStyle: AbilityStyle.Passive,
 		modifiers: [
 			Factory.createPlayerModifier({
 				id: 'soldier_protected',
@@ -1788,6 +1857,7 @@ export const Townsfolk: Character[] = [
 	Factory.createCharacter({
 		id: 'steward',
 		role: RoleType.Townsfolk,
+		abilityStyle: AbilityStyle.FirstNight,
 		wakesFirstNight: [
 			Factory.createShowPlayerPlayer({
 				id: 'steward_first_1',
@@ -1810,6 +1880,7 @@ export const Townsfolk: Character[] = [
 	Factory.createCharacter({
 		id: 'tealady',
 		role: RoleType.Townsfolk,
+		abilityStyle: AbilityStyle.Passive,
 		alerts: [
 			Factory.createAlert({
 				id: 'tealady_neighbours',
@@ -1840,6 +1911,7 @@ export const Townsfolk: Character[] = [
 	Factory.createCharacter({
 		id: 'towncrier',
 		role: RoleType.Townsfolk,
+		abilityStyle: AbilityStyle.EachNightStar,
 		wakesOtherNights: [
 			Factory.createShowPlayerYesNo({
 				id: 'town_crier_other_1',
@@ -1866,6 +1938,7 @@ export const Townsfolk: Character[] = [
 	Factory.createCharacter({
 		id: 'undertaker',
 		role: RoleType.Townsfolk,
+		abilityStyle: AbilityStyle.EachNightStar,
 		wakesOtherNights: [
 			Factory.createShowPlayerCharacter({
 				id: 'undertaker_other_1',
@@ -1886,6 +1959,7 @@ export const Townsfolk: Character[] = [
 	Factory.createCharacter({
 		id: 'villageidiot',
 		role: RoleType.Townsfolk,
+		abilityStyle: AbilityStyle.EachNight,
 		wakesFirstNight: [
 			Factory.createShowPlayerChoosePlayers({
 				id: 'village_idiot_first_1',
@@ -1944,6 +2018,7 @@ export const Townsfolk: Character[] = [
 	Factory.createCharacter({
 		id: 'virgin',
 		role: RoleType.Townsfolk,
+		abilityStyle: AbilityStyle.Triggered,
 		alerts: [
 			Factory.createAlert({
 				id: 'virgin_nominated',
@@ -1964,6 +2039,7 @@ export const Townsfolk: Character[] = [
 	Factory.createCharacter({
 		id: 'washerwoman',
 		role: RoleType.Townsfolk,
+		abilityStyle: AbilityStyle.FirstNight,
 		wakesFirstNight: [
 			Factory.createShowPlayerCharacter({
 				id: 'washerwoman_first_1',

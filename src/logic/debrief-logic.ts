@@ -2,6 +2,7 @@ import type { Game, PhaseSnapshot } from '../models/game';
 import { AlignmentType } from '../enums/alignment-type';
 import { CharacterLogic } from './character-logic';
 import { DayLogic } from './day-logic';
+import { DraftLogic } from './draft-logic';
 import { EffectType } from '../enums/effect-type';
 import { Factory } from './factory';
 import { GameLogic } from './game-logic';
@@ -79,6 +80,7 @@ export class DebriefLogic {
 		const sections: DebriefSection[] = [];
 		switch (step.phase.type) {
 			case PhaseType.Setup:
+				sections.push(DebriefLogic.getDraft(game));
 				sections.push(DebriefLogic.getCharacters(now));
 				sections.push(DebriefLogic.getSetupReminders(now));
 				sections.push(DebriefLogic.getBluffs(game));
@@ -117,6 +119,26 @@ export class DebriefLogic {
 			lines.push(line(`Fabled and Loric: ${game.otherCharacters.map(c => c.name).join(', ')}`));
 		}
 		return { heading: 'Characters', lines: lines };
+	};
+
+	// Sushi Buffet: what each seat was offered, any mulligans, what they drafted, and who was secretly a hidden character
+	private static getDraft = (game: Game): DebriefSection => {
+		const names = (ids: string[]) => ids.map(CharacterLogic.getName).join(', ');
+		const lines = DraftLogic.getSeatsInOrder(game).map(({ seat, player }) => {
+			const parts = seat.offers.map(o => o.mulligan === 0 ? `offered ${names(o.characterIDs)}` : `mulliganed for ${names(o.characterIDs)}`);
+			const believedID = DraftLogic.getBelievedID(player);
+			const draftedID = believedID ?? player.character?.id ?? null;
+			if (seat.skipped) {
+				parts.push(player.character ? `given the ${player.character.name} by the Storyteller` : 'skipped');
+			} else if (draftedID) {
+				parts.push(`drafted the ${CharacterLogic.getName(draftedID)}`);
+			}
+			if (seat.hiddenAs) {
+				parts.push(`secretly the ${CharacterLogic.getName(seat.hiddenAs)}`);
+			}
+			return line(`${player.name}: ${parts.join('; ') || 'didn\'t draft'}`, [ player.id ]);
+		});
+		return { heading: 'Draft', lines: lines };
 	};
 
 	private static getBluffs = (game: Game): DebriefSection => {

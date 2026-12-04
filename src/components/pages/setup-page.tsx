@@ -1,9 +1,11 @@
 import * as stylex from '@stylexjs/stylex';
-import { type BagChoices, type ReRackInfo, SetupLogic } from '../../logic/setup-logic';
-import { ChevronLeft, ChevronRight, Dices, type LucideIcon, Play, ScrollText, ShoppingBag, Users } from 'lucide-react';
+import { type BagChoices, type NewGameData, type ReRackInfo, SetupLogic } from '../../logic/setup-logic';
+import { ChevronLeft, ChevronRight, Dices, type LucideIcon, Play, ScrollText, Shapes, ShoppingBag, Users } from 'lucide-react';
+import type { DraftSettings, DuplicateSetting, JinxSetting, LinkSetting, MulliganSchedule } from '../../models/draft';
 import { NightRail, type RailItem } from '../panels/game/sidebars/night-sidebar/night-rail';
 import { font, palette, radius, space } from '../../tokens.stylex';
 import { useMemo, useState } from 'react';
+import { BuffetLogic } from '../../logic/buffet-logic';
 import { Button } from '../controls/button';
 import { Callout } from '../controls/callout';
 import type { Character } from '../../models/character';
@@ -13,8 +15,10 @@ import { Chips } from '../controls/chips';
 import { ColourLogic } from '../../logic/colour-logic';
 import { ConfirmButton } from '../controls/confirm-button';
 import { Divider } from '../controls/divider';
+import { DraftLogic } from '../../logic/draft-logic';
 import { Expander } from '../controls/expander';
 import { GameLogic } from '../../logic/game-logic';
+import { GameMode } from '../../enums/game-mode';
 import { JinxListPanel } from '../panels/script/jinx-list-panel';
 import { ListPicker } from '../controls/list-picker';
 import { ListPickerLabel } from '../controls/list-picker-label';
@@ -36,18 +40,25 @@ import { Utility } from '../../utils/utility';
 interface Props {
 	setupInfo: ReRackInfo | null;
 	scripts: Script[];
-	onStart: (players: number, script: Script, bagIDs: string[], bluffIDs: string[], otherCharacterIDs: string[], bagChoices: BagChoices, roleCountChanges: RoleCountChanges) => void;
+	onStart: (data: NewGameData) => void;
 	onCancel: () => void;
 	// Starting replaces the saved game, so it asks first
 	replacesGame: boolean;
 }
 
-type Step = 'players' | 'script' | 'bag';
+type Step = 'players' | 'script' | 'bag' | 'types';
 
-const steps: { id: Step, title: string, icon: LucideIcon }[] = [
+// The third step depends on the mode: the bag in a Standard game; in the buffet modes, how many seats are dealt each type
+const getSteps = (mode: GameMode): { id: Step, title: string, icon: LucideIcon }[] => [
 	{ id: 'players', title: 'Players', icon: Users },
-	{ id: 'script', title: 'Script', icon: ScrollText },
-	{ id: 'bag', title: 'Bag', icon: ShoppingBag }
+	{ id: 'script', title: GameLogic.isBuffet(mode) ? 'Pool' : 'Script', icon: ScrollText },
+	GameLogic.isBuffet(mode) ? { id: 'types', title: mode === GameMode.SushiBuffet ? 'Draft' : 'Types', icon: Shapes } : { id: 'bag', title: 'Bag', icon: ShoppingBag }
+];
+
+const modes: { id: GameMode, description: string }[] = [
+	{ id: GameMode.Standard, description: 'Characters are drawn from the bag.' },
+	{ id: GameMode.WhaleBuffet, description: 'Each player is dealt a character type, then picks any character of that type.' },
+	{ id: GameMode.SushiBuffet, description: 'Each player is dealt a character type, then drafts a character from a few they are offered.' }
 ];
 
 const bagRoles = [ RoleType.Townsfolk, RoleType.Outsider, RoleType.Minion, RoleType.Demon ];
@@ -117,6 +128,10 @@ const styles = stylex.create({
 		flexDirection: 'column',
 		gap: space.lg
 	},
+	stepButtons: {
+		display: 'flex',
+		gap: space.sm
+	},
 	playerCount: {
 		display: 'flex',
 		flexDirection: 'row',
@@ -178,15 +193,21 @@ export const SetupPage = (props: Props) => {
 	const setupInfo = props.setupInfo;
 	const initialScript = setupInfo === null
 		? null
-		: props.scripts.find(s => s.id === setupInfo.scriptID) ?? null;
+		: setupInfo.scriptID === ScriptLogic.allCharactersID
+			? ScriptLogic.getAllCharactersScript()
+			: props.scripts.find(s => s.id === setupInfo.scriptID) ?? null;
 	const [ players, setPlayers ] = useState<number>(setupInfo?.playerNames.length ?? 8);
+	// A re-rack keeps the mode
+	const [ mode, setMode ] = useState<GameMode>(setupInfo?.mode ?? GameMode.Standard);
+	const buffet = GameLogic.isBuffet(mode);
+	const steps = getSteps(mode);
 	const [ script, setScript ] = useState<Script | null>(() => initialScript ? Utility.copy(initialScript) : null);
 	const [ bagIDs, setBagIDs ] = useState<string[]>([]);
 	const [ bagChoices, setBagChoices ] = useState<BagChoices>([]);
 	const [ bluffIDs, setBluffIDs ] = useState<string[]>([]);
 	const [ otherIDs, setOtherIDs ] = useState<string[]>(setupInfo?.otherCharacterIDs ?? []);
 	// Re-racking keeps the players and script, so it starts on the bag
-	const [ step, setStep ] = useState<Step>(initialScript ? 'bag' : 'players');
+	const [ step, setStep ] = useState<Step>(initialScript ? (GameLogic.isBuffet(setupInfo?.mode ?? GameMode.Standard) ? 'types' : 'bag') : 'players');
 	const [ pot, setPot ] = useState<'bag' | 'bluffs'>('bag');
 	// A small game can use a full script too, but only if the Storyteller asks; not saved between setups
 	const [ showFullScripts, setShowFullScripts ] = useState(false);
@@ -194,14 +215,19 @@ export const SetupPage = (props: Props) => {
 	// Changing the usual character type counts has to be turned on first, so it's always deliberate; a re-rack keeps any changes
 	const [ roleCountChanges, setRoleCountChanges ] = useState<RoleCountChanges>(setupInfo?.roleCountChanges ?? {});
 	const [ adjustCounts, setAdjustCounts ] = useState(SetupLogic.hasRoleCountChanges(setupInfo?.roleCountChanges));
+	// Sushi Buffet: null means the defaults for the pool; a re-rack keeps the settings
+	const [ draftSettings, setDraftSettings ] = useState<DraftSettings | null>(setupInfo?.draftSettings ?? null);
 
 	// While re-racking with the script found, the player count and script are fixed
 	const fixed = (setupInfo !== null) && (initialScript !== null);
 	const bagCharacters = bagIDs.map(CharacterLogic.getCharacter);
 	const others = otherIDs.map(CharacterLogic.getCharacter);
-	const counts = GameLogic.getRoleCounts(players, bagCharacters, others, roleCountChanges);
+	// In the buffet modes there's no bag: these are how many seats are dealt each type
+	const counts = buffet
+		? { counts: SetupLogic.getDealCounts(players, roleCountChanges), modifiers: [] }
+		: GameLogic.getRoleCounts(players, bagCharacters, others, roleCountChanges);
 	// The counts without the Storyteller's changes, to show what they would usually be
-	const usualCounts = GameLogic.getRoleCounts(players, bagCharacters, others).counts;
+	const usualCounts = buffet ? SetupLogic.getDealCounts(players) : GameLogic.getRoleCounts(players, bagCharacters, others).counts;
 	// Most characters go in once; some can go in more than once, eg the Village Idiot, Legion, or anything the Pope allows
 	const getMaxCopies = (c: Character) => SetupLogic.getMaxCopies(players, c, bagCharacters, others);
 	const scriptCharacters = useMemo(() => script ? ScriptLogic.getCharacters(script) : [], [ script ]);
@@ -238,7 +264,7 @@ export const SetupPage = (props: Props) => {
 		setPlayers(value);
 		// The changes were made for the old player count
 		setRoleCountChanges({});
-		if ((script !== null) && !SetupLogic.isScriptSuitable(script, value, showFullScripts)) {
+		if ((script !== null) && !ScriptLogic.isAllCharacters(script) && !SetupLogic.isScriptSuitable(script, value, showFullScripts)) {
 			setScript(null);
 			setBagIDs([]);
 			setBagChoices([]);
@@ -247,16 +273,33 @@ export const SetupPage = (props: Props) => {
 	};
 
 	const onSelectScript = (id: string) => {
-		const s = props.scripts.find(s => s.id === id);
+		const s = id === ScriptLogic.allCharactersID ? ScriptLogic.getAllCharactersScript() : props.scripts.find(s => s.id === id);
 		setScript(s || null);
+		// Which hidden characters can be drafted depends on the pool
+		setDraftSettings(null);
 		setBagIDs([]);
 		setBagChoices([]);
 		setBluffIDs([]);
 		if (s) {
 			setOtherIDs(ids => ScriptLogic.addSuggestedOtherCharacters(s, ids));
+			setStep(buffet ? 'types' : 'bag');
 		}
-		if (s) {
-			setStep('bag');
+	};
+
+	// The bag and its counts mean something different in each mode, so changing mode starts them again.
+	// The buffet modes default to every character; a Standard game can't use that, as there'd be no sensible bag to build from it
+	const onSelectMode = (value: GameMode) => {
+		setMode(value);
+		setBagIDs([]);
+		setBagChoices([]);
+		setBluffIDs([]);
+		setRoleCountChanges({});
+		setAdjustCounts(false);
+		if (GameLogic.isBuffet(value) && (script === null)) {
+			setScript(ScriptLogic.getAllCharactersScript());
+		}
+		if (!GameLogic.isBuffet(value) && (script !== null) && ScriptLogic.isAllCharacters(script)) {
+			setScript(null);
 		}
 	};
 
@@ -317,12 +360,12 @@ export const SetupPage = (props: Props) => {
 				bagRoles.map(r => (
 					<div key={r} {...stylex.props(styles.fact)}>
 						<span {...stylex.props(styles.factLabel)}>{CharacterLogic.getPlural(r)}</span>
-						{getDots(SetupLogic.getBagCharacters(scriptCharacters, bagIDs, r).length, counts.counts[ r ], r)}
+						{getDots(buffet ? counts.counts[ r ] : SetupLogic.getBagCharacters(scriptCharacters, bagIDs, r).length, counts.counts[ r ], r)}
 					</div>
 				))
 			}
 			{
-				bluffCount > 0 ?
+				(bluffCount > 0) && !buffet ?
 					<div {...stylex.props(styles.fact)}>
 						<span {...stylex.props(styles.factLabel)}>Bluffs</span>
 						{getDots(bluffIDs.length, bluffCount, null)}
@@ -330,6 +373,14 @@ export const SetupPage = (props: Props) => {
 					: null
 			}
 		</div>
+	);
+
+	const getModePicker = () => (
+		<>
+			<Text type='h2'>Game type</Text>
+			<Segmented label='Game type' options={modes.map(m => ({ id: m.id, label: m.id }))} selectedID={mode} onChange={id => onSelectMode(id as GameMode)} />
+			<Text type='dimmed'>{modes.find(m => m.id === mode)?.description}</Text>
+		</>
 	);
 
 	const getPlayersStep = () => (
@@ -341,7 +392,7 @@ export const SetupPage = (props: Props) => {
 			}
 			{
 				fixed ?
-					null
+					getModePicker()
 					:
 					<>
 						<Text type='h2'>How many players?</Text>
@@ -350,8 +401,9 @@ export const SetupPage = (props: Props) => {
 							{getSummary()}
 						</div>
 						<Text type='dimmed'>You name the players and seat them once the game starts, so names can go round the table as people sit down.</Text>
+						{getModePicker()}
 						<div>
-							<Button type='primary' icon={ChevronRight} label='Next: script' onClick={() => setStep('script')} />
+							<Button type='primary' icon={ChevronRight} label={buffet ? 'Next: pool' : 'Next: script'} onClick={() => setStep('script')} />
 						</div>
 					</>
 			}
@@ -382,10 +434,20 @@ export const SetupPage = (props: Props) => {
 		<div {...stylex.props(styles.centred)}>
 			{
 				fixed ?
-					<Callout>Re-racking keeps the script: {script?.name}.</Callout>
+					<Callout>Re-racking keeps the {buffet ? 'pool' : 'script'}: {script?.name}.</Callout>
 					:
 					<>
-						<Text type='h2'>Which script?</Text>
+						<Text type='h2'>{buffet ? 'Which characters can players pick from?' : 'Which script?'}</Text>
+						{
+							buffet ?
+								<ListPicker
+									layout='grid'
+									options={[ { id: ScriptLogic.allCharactersID, label: <ListPickerLabel title='All characters' subtitle='Every official and homebrew character' /> } ]}
+									selectedID={script ? script.id : null}
+									onChange={onSelectScript}
+								/>
+								: null
+						}
 						<SearchBox value={search} label='Search scripts' placeholder='Search scripts' onChange={setSearch} />
 						{
 							(scriptGroups.length === 0) && (fullScriptGroups.length === 0) ?
@@ -410,13 +472,221 @@ export const SetupPage = (props: Props) => {
 								: null
 						}
 						{getScriptGroups(fullScriptGroups, 'full')}
-						<div>
+						<div {...stylex.props(styles.stepButtons)}>
 							<Button type='quiet' icon={ChevronLeft} label='Back: players' onClick={() => setStep('players')} />
+							{/* Choosing a script moves on by itself, but one chosen already (eg every character, in a buffet game) needs a way on */}
+							{script ? <Button type='primary' icon={ChevronRight} label={`Next: ${steps[ 2 ].title.toLowerCase()}`} onClick={() => setStep(buffet ? 'types' : 'bag')} /> : null}
 						</div>
 					</>
 			}
 		</div>
 	);
+
+	// Most games use no Fabled or Loric, so they're tucked away; a re-rack that carries some over starts open
+	const getOthers = () => (
+		<Expander label='Fabled and Loric' secondary={otherIDs.length > 0 ? `${otherIDs.length} chosen` : undefined} startOpen={otherIDs.length > 0}>
+			<Chips
+				options={CharacterLogic.getFabledAndLoric().map(c => ({ id: c.id, label: c.name, role: c.role }))}
+				selectedIDs={otherIDs}
+				onToggle={id => setOtherIDs(ids => Utility.toggle(ids, id))}
+			/>
+		</Expander>
+	);
+
+	// Whale Buffet: the bluffs are chosen before anyone picks, so one may need swapping once the picks are in
+	const getBuffetBluffs = () => {
+		if (!script || (bluffCount === 0)) {
+			return null;
+		}
+		const candidates = BuffetLogic.getBluffCandidates({ script });
+		return (
+			<>
+				<Divider />
+				<div {...stylex.props(styles.groupHeading)}>
+					<Text type='h3'>Bluffs: {bluffIDs.length} of {bluffCount}</Text>
+					<Button icon={Dices} label='Fill randomly' disabled={bluffIDs.length >= bluffCount} onClick={() => setBluffIDs(ids => BuffetLogic.fillBluffs(candidates, ids, bluffCount))} />
+				</div>
+				<Text type='dimmed'>Nobody has picked yet, so a bluff might end up in play. You can swap it once the picks are in.</Text>
+				<Expander label='Choose bluffs' secondary={bluffIDs.map(id => CharacterLogic.getName(id)).join(', ') || undefined}>
+					<Chips
+						options={candidates.map(c => ({ id: c.id, label: c.name, role: c.role }))}
+						selectedIDs={bluffIDs}
+						onToggle={id => setBluffIDs(ids => ids.includes(id) ? ids.filter(x => x !== id) : SetupLogic.addToBluffs(players, ids, id))}
+					/>
+				</Expander>
+			</>
+		);
+	};
+
+	// Sushi Buffet: how the offers are made
+	const getDraftSettings = () => {
+		if (!script) {
+			return null;
+		}
+		const settings = draftSettings ?? DraftLogic.getDefaultSettings(script);
+		const update = (changes: Partial<DraftSettings>) => setDraftSettings({ ...settings, ...changes });
+		const hidden = DraftLogic.getHiddenInPool(script);
+		const torExcluded = DraftLogic.getTorExcludedInPool(script);
+		// Each seat sees three characters and may see more after mulligans, so a pool with fewer than three per seat of a type will run short
+		const small = DraftLogic.isPoolSmall(script, counts.counts, settings);
+		return (
+			<>
+				<Divider />
+				<Text type='h3'>Offers</Text>
+				<Spacer>
+					<Text type='label'>Mulligans</Text>
+					<Segmented
+						label='Mulligans'
+						options={[
+							{ id: '3-2-1', label: '3, then 2, then 1' },
+							{ id: '3-1', label: '3, then 1' },
+							{ id: 'none', label: 'None' }
+						]}
+						selectedID={settings.mulligans}
+						onChange={id => update({ mulligans: id as MulliganSchedule })}
+					/>
+					<Text type='dimmed'>How many characters each offer has. A player can swap an offer for a smaller one.</Text>
+				</Spacer>
+				<Toggle
+					label='Recycle unchosen characters'
+					description={small ? 'The pool is small for this many players, so this is suggested.' : 'Characters a player turned down can be offered again.'}
+					checked={settings.recycle}
+					onChange={value => update({ recycle: value })}
+				/>
+				<Toggle
+					label='Ivory draft'
+					description='At most one character that can change a player&apos;s alignment.'
+					checked={settings.ivory}
+					onChange={value => update({ ivory: value })}
+				/>
+				<Spacer>
+					<Text type='label'>Jinxed characters</Text>
+					<Segmented
+						label='Jinxed characters'
+						options={[
+							{ id: 'allow', label: 'Allow' },
+							{ id: 'reduce', label: 'Reduce' },
+							{ id: 'block', label: 'Block' }
+						]}
+						selectedID={settings.jinxes}
+						onChange={id => update({ jinxes: id as JinxSetting })}
+					/>
+					<Text type='dimmed'>What happens to a character with a jinx against one already drafted. Reduce makes it half as likely.</Text>
+				</Spacer>
+				<Spacer>
+					<Text type='label'>Linked characters</Text>
+					<Segmented
+						label='Linked characters'
+						options={[
+							{ id: 'unlinked', label: 'Unlinked' },
+							{ id: 'needs', label: 'Needs' },
+							{ id: 'adds', label: 'Adds' }
+						]}
+						selectedID={settings.linked}
+						onChange={id => update({ linked: id as LinkSetting })}
+					/>
+					<Text type='dimmed'>
+						{
+							{
+								unlinked: 'A character that needs another in play (eg the Huntsman and the Damsel) is drafted like any other.',
+								needs: 'A character that needs another in play is only offered once the other has been drafted.',
+								adds: 'Drafting a character that needs another in play gives the other to a seat still to draft.'
+							}[ settings.linked ]
+						}
+					</Text>
+				</Spacer>
+				<Spacer>
+					<Text type='label'>Duplicates</Text>
+					<Segmented
+						label='Duplicates'
+						options={[
+							{ id: 'none', label: 'None' },
+							{ id: 'standard', label: 'Standard' },
+							{ id: 'more', label: 'More' },
+							{ id: 'lots', label: 'Lots' }
+						]}
+						selectedID={settings.duplicates}
+						onChange={id => update({ duplicates: id as DuplicateSetting })}
+					/>
+					<Text type='dimmed'>Whether a character already drafted can be offered again. More and Lots make it a quarter or two fifths of each offer.</Text>
+				</Spacer>
+				<Toggle
+					label='Tor'
+					description='Draft cards show how each ability is used, eg Each Night* or Once per Game, and some characters leave the pool.'
+					checked={settings.tor}
+					onChange={value => update({ tor: value })}
+				/>
+				{
+					settings.tor && (torExcluded.length > 0) ?
+						<>
+							<Text type='dimmed'>Left out with Tor. Turn one on to put it back in the pool. You might also want to take the Princess and the Golem out of the pool.</Text>
+							{
+								torExcluded.map(c => (
+									<Toggle
+										key={c.id}
+										label={c.name}
+										checked={settings.torIncludedIDs.includes(c.id)}
+										onChange={value => update({ torIncludedIDs: value ? [ ...settings.torIncludedIDs, c.id ] : settings.torIncludedIDs.filter(id => id !== c.id) })}
+									/>
+								))
+							}
+						</>
+						: null
+				}
+				{
+					hidden.length > 0 ?
+						<>
+							<Text type='h3'>Hidden characters</Text>
+							<Text type='dimmed'>They&apos;re never offered, but during the draft you can make a player one of them.</Text>
+							{
+								hidden.map(c => (
+									<Toggle
+										key={c.id}
+										label={c.name}
+										checked={settings.hiddenIDs.includes(c.id)}
+										onChange={value => update({ hiddenIDs: value ? [ ...settings.hiddenIDs, c.id ] : settings.hiddenIDs.filter(id => id !== c.id) })}
+									/>
+								))
+							}
+						</>
+						: null
+				}
+			</>
+		);
+	};
+
+	// The buffet modes: how many seats are dealt each type; Townsfolk make up the rest
+	const getTypesStep = () => {
+		if (!script) {
+			return <div {...stylex.props(styles.centred)}><Callout>Choose a pool first.</Callout></div>;
+		}
+
+		return (
+			<div {...stylex.props(styles.centred)}>
+				<Text type='h2'>How many of each type?</Text>
+				<Text type='dimmed'>When the game starts, each seat is dealt one of these types at random. You can change a seat&apos;s type during setup.</Text>
+				{
+					bagRoles.map(r => {
+						const usual = usualCounts[ r ] !== counts.counts[ r ] ? ` (usually ${usualCounts[ r ]})` : '';
+						return (
+							<div key={r} {...stylex.props(styles.countRow)}>
+								<Text type='label'>{CharacterLogic.getPlural(r)}: {counts.counts[ r ]}{usual}</Text>
+								{
+									adjustableRoles.includes(r) ?
+										<Stepper label={CharacterLogic.getPlural(r)} value={counts.counts[ r ]} min={0} max={counts.counts[ r ] + counts.counts[ RoleType.Townsfolk ]} onChange={value => onChangeCount(r, value)} />
+										: getDots(counts.counts[ r ], counts.counts[ r ], r)
+								}
+							</div>
+						);
+					})
+				}
+				{mode === GameMode.WhaleBuffet ? getBuffetBluffs() : null}
+				{mode === GameMode.SushiBuffet ? getDraftSettings() : null}
+				<Divider />
+				{getOthers()}
+			</div>
+		);
+	};
 
 	const getBagStep = () => {
 		if (!script) {
@@ -555,34 +825,43 @@ export const SetupPage = (props: Props) => {
 							</section>
 							: null
 					}
-					{/* Most games use no Fabled or Loric, so they're tucked away; a re-rack that carries some over starts open */}
 					<Divider />
-					<Expander label='Fabled and Loric' secondary={otherIDs.length > 0 ? `${otherIDs.length} chosen` : undefined} startOpen={otherIDs.length > 0}>
-						<Chips
-							options={CharacterLogic.getFabledAndLoric().map(c => ({ id: c.id, label: c.name, role: c.role }))}
-							selectedIDs={otherIDs}
-							onToggle={id => setOtherIDs(ids => Utility.toggle(ids, id))}
-						/>
-					</Expander>
+					{getOthers()}
 				</div>
 			</div>
 		);
 	};
 
-	const canStart = (script !== null) && (bagIDs.length === players)
-		&& SetupLogic.areBagChoicesComplete(scriptCharacters, bagCharacters, otherIDs, bagChoices);
-	const start = () => props.onStart(players, script!, bagIDs, bluffIDs, otherIDs, bagChoices, roleCountChanges);
+	const canStart = (script !== null) && (buffet
+		? bagRoles.every(r => counts.counts[ r ] >= 0)
+		: (bagIDs.length === players) && SetupLogic.areBagChoicesComplete(scriptCharacters, bagCharacters, otherIDs, bagChoices));
+	const start = () => props.onStart(buffet
+		? {
+			players,
+			script: script!,
+			bagIDs: [],
+			bluffIDs: mode === GameMode.WhaleBuffet ? bluffIDs.slice(0, bluffCount) : [],
+			otherCharacterIDs: otherIDs,
+			bagChoices: [],
+			roleCountChanges,
+			mode,
+			draftSettings: mode === GameMode.SushiBuffet ? (draftSettings ?? DraftLogic.getDefaultSettings(script!)) : undefined
+		}
+		: { players, script: script!, bagIDs, bluffIDs, otherCharacterIDs: otherIDs, bagChoices, roleCountChanges, mode });
 
 	// The rail shows each step's choice so far, ticking it off once it's made
 	const done: Record<Step, boolean> = {
 		players: fixed || (script !== null),
 		script: script !== null,
-		bag: canStart
+		bag: canStart,
+		types: canStart
 	};
+	const evil = counts.counts[ RoleType.Minion ] + counts.counts[ RoleType.Demon ];
 	const details: Record<Step, string> = {
-		players: `${players} players`,
+		players: buffet ? `${players} players, ${mode}` : `${players} players`,
 		script: script ? script.name : 'Not chosen',
-		bag: script ? `${bagIDs.length} of ${players}` : 'After script'
+		bag: script ? `${bagIDs.length} of ${players}` : 'After script',
+		types: script ? `${players - evil} good, ${evil} evil` : 'After pool'
 	};
 	const railItems: RailItem[] = steps.map(s => ({
 		id: s.id,
@@ -621,6 +900,7 @@ export const SetupPage = (props: Props) => {
 				{step === 'players' ? getPlayersStep() : null}
 				{step === 'script' ? getScriptStep() : null}
 				{step === 'bag' ? getBagStep() : null}
+				{step === 'types' ? getTypesStep() : null}
 			</div>
 		</div>
 	);

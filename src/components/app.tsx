@@ -1,7 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 import { type Appearance, SettingsContext } from '../context/settings-context';
-import { type BagChoices, type ReRackInfo, SetupLogic } from '../logic/setup-logic';
-import type { Game, RoleCountChanges } from '../models/game';
+import { type NewGameData, type ReRackInfo, SetupLogic } from '../logic/setup-logic';
 import { type ReactNode, useEffect, useState, useSyncExternalStore } from 'react';
 import { type Settings, defaultSettings } from '../models/settings';
 import { darkTheme, lightTheme } from '../themes';
@@ -9,6 +8,9 @@ import { palette, space } from '../tokens.stylex';
 import { BrowsePage } from './pages/browse-page';
 import type { Character } from '../models/character';
 import { CharacterLogic } from '../logic/character-logic';
+import { DraftLogic } from '../logic/draft-logic';
+import type { Game } from '../models/game';
+import { GameMode } from '../enums/game-mode';
 import { GamePage } from './pages/game-page';
 import { HelpPage } from './pages/help-page';
 import { LandingPage } from './pages/landing-page';
@@ -92,8 +94,10 @@ export const App = () => {
 		document.documentElement.style.colorScheme = appearance === 'auto' ? 'light dark' : appearance;
 	}, [ appearance ]);
 
-	const onStart = (players: number, script: Script, bagIDs: string[], bluffIDs: string[], otherCharacterIDs: string[], bagChoices: BagChoices, roleCountChanges: RoleCountChanges) => {
-		history.change(SetupLogic.createGame({ players, script, bagIDs, bluffIDs, otherCharacterIDs, bagChoices, roleCountChanges, playerNames: setupInfo?.playerNames ?? null }));
+	const onStart = (data: NewGameData) => {
+		const playerNames = setupInfo?.playerNames ?? null;
+		// Sushi Buffet starts with the draft set up, as well as the seats dealt their types
+		history.change(data.mode === GameMode.SushiBuffet ? DraftLogic.createGame({ ...data, playerNames }) : SetupLogic.createGame({ ...data, playerNames }));
 		setSetupInfo(null);
 		setPage('game');
 	};

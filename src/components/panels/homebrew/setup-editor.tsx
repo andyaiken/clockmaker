@@ -5,9 +5,12 @@ import type { Character } from '../../../models/character.ts';
 import { Field } from './field.tsx';
 import { HomebrewEditorLogic } from '../../../logic/homebrew-editor-logic.ts';
 import { ModifierType } from '../../../enums/modifier-type.ts';
+import type { RoleType } from '../../../enums/role-type.ts';
 import { SeatingRequirementList } from './seating-requirement-list.tsx';
+import { Text } from '../../controls/text.tsx';
 import { TextBox } from '../../controls/textbox.tsx';
 import { Toggle } from '../../controls/toggle.tsx';
+import { TypeChips } from './type-chips.tsx';
 import { space } from '../../../tokens.stylex.ts';
 
 interface Props {
@@ -23,7 +26,7 @@ const styles = stylex.create({
 	}
 });
 
-// How the character changes the bag, and where players must sit
+// How the character changes the bag, where players must sit, and how it's treated when players pick their own characters
 export const SetupEditor = (props: Props) => {
 	const c = props.character;
 	const bag = HomebrewEditorLogic.getBagModifier(c);
@@ -68,6 +71,35 @@ export const SetupEditor = (props: Props) => {
 						</>
 						: null
 				}
+			</div>
+			<div {...stylex.props(styles.section)}>
+				<Text type='h3'>Buffet games</Text>
+				<Text type='dimmed'>In Whale Buffet and Sushi Buffet, players pick their own characters.</Text>
+				<Toggle
+					label='Banned'
+					description='Players can never pick it'
+					checked={c.buffet?.banned ?? false}
+					onChange={value => props.onChange(HomebrewEditorLogic.setBuffetRules(c, { banned: value }))}
+				/>
+				<Field label='Who can pick it' hint={`Only players dealt one of these types; choose none for anyone dealt a ${c.role}`}>
+					<TypeChips
+						types={c.buffet?.pickableBy ?? []}
+						options={HomebrewEditorLogic.dealtTypes}
+						onChange={types => props.onChange(HomebrewEditorLogic.setBuffetRules(c, { pickableBy: types as RoleType[] }))}
+					/>
+				</Field>
+				<Toggle
+					label='Changes alignment'
+					description='It can change a player&apos;s alignment, so an Ivory draft allows only one such character'
+					checked={c.buffet?.changesAlignment ?? false}
+					onChange={value => props.onChange(HomebrewEditorLogic.setBuffetRules(c, { changesAlignment: value }))}
+				/>
+				<Toggle
+					label='Left out with Tor'
+					description='It isn&apos;t in a Sushi Buffet pool when Tor is on, unless the Storyteller adds it back'
+					checked={c.buffet?.torExcluded ?? false}
+					onChange={value => props.onChange(HomebrewEditorLogic.setBuffetRules(c, { torExcluded: value }))}
+				/>
 			</div>
 		</>
 	);

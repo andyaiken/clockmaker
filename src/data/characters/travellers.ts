@@ -1,3 +1,4 @@
+import { AbilityStyle } from '../../enums/ability-style';
 import { AlignmentType } from '../../enums/alignment-type';
 import type { Character } from '../../models/character';
 import { Factory } from '../../logic/factory';
@@ -7,6 +8,7 @@ export const Travellers: Character[] = [
 	Factory.createCharacter({
 		id: 'apprentice',
 		role: RoleType.Traveller,
+		abilityStyle: AbilityStyle.FirstNight,
 		wakesFirstNight: [
 			Factory.createShowPlayerCharacter({
 				id: 'apprentice_first_1',
@@ -33,6 +35,7 @@ export const Travellers: Character[] = [
 	Factory.createCharacter({
 		id: 'barista',
 		role: RoleType.Traveller,
+		abilityStyle: AbilityStyle.EachNight,
 		wakesFirstNight: [
 			Factory.createShowPlayerStorytellerAction({
 				id: 'barista_first_1',
@@ -89,6 +92,7 @@ export const Travellers: Character[] = [
 	Factory.createCharacter({
 		id: 'beggar',
 		role: RoleType.Traveller,
+		abilityStyle: AbilityStyle.Passive,
 		modifiers: [
 			Factory.createPlayerModifier({
 				id: 'beggar_needs_vote_token',
@@ -107,6 +111,7 @@ export const Travellers: Character[] = [
 	Factory.createCharacter({
 		id: 'bishop',
 		role: RoleType.Traveller,
+		abilityStyle: AbilityStyle.Passive,
 		modifiers: [
 			Factory.createPlayerModifier({
 				id: 'bishop_nominate_good',
@@ -127,6 +132,7 @@ export const Travellers: Character[] = [
 	Factory.createCharacter({
 		id: 'bonecollector',
 		role: RoleType.Traveller,
+		abilityStyle: AbilityStyle.OncePerGame,
 		wakesOtherNights: [
 			Factory.createShowPlayerUseAbility({ id: 'bone_collector_other_use' }),
 			Factory.createShowPlayerChoosePlayers({
@@ -161,6 +167,7 @@ export const Travellers: Character[] = [
 	Factory.createCharacter({
 		id: 'bureaucrat',
 		role: RoleType.Traveller,
+		abilityStyle: AbilityStyle.EachNight,
 		wakesFirstNight: [
 			Factory.createShowPlayerChoosePlayers({
 				id: 'bureaucrat_first_1',
@@ -199,11 +206,13 @@ export const Travellers: Character[] = [
 	}),
 	Factory.createCharacter({
 		id: 'butcher',
-		role: RoleType.Traveller
+		role: RoleType.Traveller,
+		abilityStyle: AbilityStyle.Day
 	}),
 	Factory.createCharacter({
 		id: 'cacklejack',
 		role: RoleType.Traveller,
+		abilityStyle: AbilityStyle.Day,
 		wakesOtherNights: [
 			Factory.createShowPlayerStorytellerAction({
 				id: 'cacklejack_other_1',
@@ -221,15 +230,18 @@ export const Travellers: Character[] = [
 	}),
 	Factory.createCharacter({
 		id: 'deviant',
-		role: RoleType.Traveller
+		role: RoleType.Traveller,
+		abilityStyle: AbilityStyle.Passive
 	}),
 	Factory.createCharacter({
 		id: 'gangster',
-		role: RoleType.Traveller
+		role: RoleType.Traveller,
+		abilityStyle: AbilityStyle.Day
 	}),
 	Factory.createCharacter({
 		id: 'gnome',
 		role: RoleType.Traveller,
+		abilityStyle: AbilityStyle.Passive,
 		alerts: [
 			Factory.createAlert({
 				id: 'gnome_amigo',
@@ -249,11 +261,13 @@ export const Travellers: Character[] = [
 	}),
 	Factory.createCharacter({
 		id: 'gunslinger',
-		role: RoleType.Traveller
+		role: RoleType.Traveller,
+		abilityStyle: AbilityStyle.Day
 	}),
 	Factory.createCharacter({
 		id: 'harlot',
 		role: RoleType.Traveller,
+		abilityStyle: AbilityStyle.EachNightStar,
 		wakesOtherNights: [
 			Factory.createShowPlayerChoosePlayers({
 				id: 'harlot_other_1',
@@ -281,6 +295,7 @@ export const Travellers: Character[] = [
 	Factory.createCharacter({
 		id: 'judge',
 		role: RoleType.Traveller,
+		abilityStyle: AbilityStyle.OncePerGame,
 		modifiers: [
 			Factory.createPlayerModifier({
 				id: 'judge_no_ability',
@@ -292,11 +307,13 @@ export const Travellers: Character[] = [
 	}),
 	Factory.createCharacter({
 		id: 'matron',
-		role: RoleType.Traveller
+		role: RoleType.Traveller,
+		abilityStyle: AbilityStyle.Day
 	}),
 	Factory.createCharacter({
 		id: 'scapegoat',
 		role: RoleType.Traveller,
+		abilityStyle: AbilityStyle.Passive,
 		alerts: [
 			Factory.createAlert({
 				id: 'scapegoat_ally',
@@ -309,6 +326,7 @@ export const Travellers: Character[] = [
 	Factory.createCharacter({
 		id: 'thief',
 		role: RoleType.Traveller,
+		abilityStyle: AbilityStyle.EachNight,
 		wakesFirstNight: [
 			Factory.createShowPlayerChoosePlayers({
 				id: 'thief_first_1',
@@ -349,6 +367,7 @@ export const Travellers: Character[] = [
 	Factory.createCharacter({
 		id: 'voudon',
 		role: RoleType.Traveller,
+		abilityStyle: AbilityStyle.Passive,
 		modifiers: [
 			Factory.createPlayerModifier({
 				id: 'voudon_voting',

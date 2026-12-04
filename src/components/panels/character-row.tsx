@@ -105,6 +105,7 @@ export const CharacterRow = (props: Props) => {
 			<span aria-hidden='true' {...stylex.props(styles.disc)} style={{ backgroundColor: ColourLogic.tint(colour, 18), boxShadow: `inset 0 0 0 2.5px ${colour}` }}>{props.monogram}</span>
 			<span>
 				<span {...stylex.props(styles.name)}>{props.character.name}</span>
+				{props.character.abilityStyle ? <span {...stylex.props(styles.ability)}> · {props.character.abilityStyle}</span> : null}
 				{props.note ? <span {...stylex.props(styles.ability)}> · {props.note}</span> : null}
 				<br />
 				<span {...stylex.props(styles.ability)}>{props.character.ability}</span>

@@ -107,6 +107,25 @@ export class ScriptLogic {
 		return parts.join(' · ');
 	};
 
+	static allCharactersID = '_all_characters';
+
+	// Every character a player could be, official and homebrew (no Travellers, Fabled or Loric), as a pool for the buffet modes.
+	// It's built when needed, so it's never kept in the script library and always includes the latest homebrew
+	static getAllCharactersScript = (): Script => {
+		const roles = [ RoleType.Townsfolk, RoleType.Outsider, RoleType.Minion, RoleType.Demon ];
+		return Factory.createScript({
+			id: ScriptLogic.allCharactersID,
+			name: 'All characters',
+			source: ScriptSource.Official,
+			author: 'Every official and homebrew character',
+			characterIDs: CharacterLogic.getCharacters().filter(c => roles.includes(c.role)).map(c => c.id)
+		});
+	};
+
+	static isAllCharacters = (script: Script) => {
+		return script.id === ScriptLogic.allCharactersID;
+	};
+
 	// The script's characters, in the order they're listed. Any ID we no longer know is skipped rather than failing.
 	static getCharacters = (script: Script): Character[] => {
 		const known = CharacterLogic.getCharacters();

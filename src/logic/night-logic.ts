@@ -223,20 +223,31 @@ export class NightLogic {
 			.some(p => !GameLogic.getEffectsOnPlayer(game, p).some(e => (e.type === EffectType.IsDrunk) || (e.type === EffectType.IsPoisoned)));
 	};
 
+	static reconsideredStepID = '_reconsidered';
+
+	// Whale Buffet: on Night 1, evil learns which characters players were asked to reconsider; null if there are none
+	private static getReconsideredStep = (game: Game, night: number) => {
+		return (night === 1) && (game.reconsidered.length > 0)
+			? Factory.createShowPlayerCharacter({ id: NightLogic.reconsideredStepID, text: 'These characters were reconsidered', note: 'Players were asked to pick again instead' })
+			: null;
+	};
+
 	// Minion info (who the Demon is, and the other Minions) or Demon info (who the Minions are, and the bluffs)
-	// Evil only learns each other in games of 7 or more
+	// Evil only learns each other in games of 7 or more; in a smaller Whale Buffet game they're still told about reconsidered characters
 	static getEvilInfoWakes = (game: Game, night: number, which: 'minions' | 'demon'): Wake[] => {
 		const role = which === 'minions' ? RoleType.Minion : RoleType.Demon;
 		const alive = game.players.filter(p => p.state === PlayerState.Alive);
 		const players = alive.filter(p => p.character?.role === role);
-		if (game.players.length < 7) {
+		const reconsidered = NightLogic.getReconsideredStep(game, night);
+		const small = game.players.length < 7;
+		if (small && !reconsidered) {
 			return [];
 		}
 
 		// Anyone who only believes they are a Demon (eg the Lunatic) gets Demon info of their own, which the Storyteller can make up.
 		// Its steps aren't the real Demon's, so the bluffs they're shown don't become the game's bluffs.
 		const believers: Wake[] = alive
-			.filter(p => (which === 'demon') && (p.character?.role !== RoleType.Demon))
+			.filter(p => !small && (which === 'demon') && (p.character?.role !== RoleType.Demon))
 			.map(p => ({ player: p, believed: CharacterLogic.getCharacters().find(c => c.id === NightLogic.getBelievedCharacterID(game, p)) }))
 			.filter(b => b.believed?.role === RoleType.Demon)
 			.map(b => ({
@@ -257,6 +268,15 @@ export class NightLogic {
 		}
 
 		const entry = which === 'minions' ? '_minion_info' : '_demon_info';
+		const info = which === 'minions' ?
+			[
+				Factory.createShowPlayerDemonIs({ id: '_minion_info_demon', text: 'This is your Demon' })
+			]
+			:
+			[
+				Factory.createShowPlayerMinionsAre({ id: '_demon_info_minions', text: 'These are your Minions' }),
+				Factory.createShowPlayerBluffsAre({ id: NightLogic.demonBluffsStepID, text: 'These characters are not in play' })
+			];
 		return [ {
 			key: `${night}-${entry}`,
 			title: which === 'minions' ? 'Minion info' : 'Demon info',
@@ -264,15 +284,7 @@ export class NightLogic {
 			players: players,
 			playerID: null,
 			believedCharacterID: null,
-			steps: which === 'minions' ?
-				[
-					Factory.createShowPlayerDemonIs({ id: '_minion_info_demon', text: 'This is your Demon' })
-				]
-				:
-				[
-					Factory.createShowPlayerMinionsAre({ id: '_demon_info_minions', text: 'These are your Minions' }),
-					Factory.createShowPlayerBluffsAre({ id: NightLogic.demonBluffsStepID, text: 'These characters are not in play' })
-				]
+			steps: [ ...(small ? [] : info), ...(reconsidered ? [ reconsidered ] : []) ]
 		}, ...believers ];
 	};
 
@@ -301,6 +313,9 @@ export class NightLogic {
 
 		const items = wake.steps.map(step => {
 			let item = RevealLogic.createItem(step, game, player);
+			if (item && (step.id === NightLogic.reconsideredStepID) && (item.content.type === 'characters')) {
+				item = { ...item, content: { ...item.content, characterIDs: [ ...game.reconsidered ] } };
+			}
 			if (item && (item.content.type === 'you_are') && wake.believedCharacterID) {
 				// Show the player the character they believe they are, not their real one
 				item = { ...item, content: { ...item.content, characterID: wake.believedCharacterID } };

@@ -20,7 +20,8 @@ export interface SeatReminder {
 export interface Seat {
 	id: string;
 	name: string;
-	character: { name: string, role: RoleType } | null;
+	// dealt: in the buffet modes, the seat has only been dealt this type so far, and its name is the type's
+	character: { name: string, role: RoleType, dealt?: boolean } | null;
 	dead: boolean;
 	ghostVote: boolean;
 	reminders: SeatReminder[];
@@ -223,6 +224,11 @@ const styles = stylex.create({
 		fontWeight: '500',
 		pointerEvents: 'none',
 		userSelect: 'none'
+	},
+	// A type dealt to the seat, waiting for the player to pick a character of it
+	seatCharacterDealt: {
+		fontStyle: 'italic',
+		fontWeight: '400'
 	},
 	link: {
 		fill: 'none',
@@ -727,7 +733,7 @@ export const SeatRing = (props: Props) => {
 		const tinted = badge && (badge.tone !== 'ok') && (badge.tone !== 'dim');
 		const description = [
 			seat.name,
-			(!props.privacy && seat.character) ? seat.character.name : null,
+			(!props.privacy && seat.character) ? (seat.character.dealt ? `dealt ${seat.character.name}` : seat.character.name) : null,
 			dead ? (seat.ghostVote ? 'dead, can vote' : 'dead, no vote') : null,
 			badge ? badge.label : null
 		].filter(Boolean).join(', ');
@@ -824,7 +830,7 @@ export const SeatRing = (props: Props) => {
 			const guess = flipped ? nameR - (0.8 * name.size) - (0.28 * preferred) : nameR - (0.28 * name.size) - (0.76 * preferred);
 			const line = fitLine(character.name, guess, preferred, 9 * px);
 			const r = flipped ? nameR - (0.8 * name.size) - (0.28 * line.size) : nameR - (0.28 * name.size) - (0.76 * line.size);
-			characterArc = getArc('character', r, line, styles.seatCharacter);
+			characterArc = getArc('character', r, line, [ styles.seatCharacter, character.dealt && styles.seatCharacterDealt ]);
 		}
 
 		return (

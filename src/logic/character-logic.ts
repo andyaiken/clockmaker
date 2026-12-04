@@ -1,5 +1,7 @@
 import { AlignmentType } from '../enums/alignment-type';
 import type { Character } from '../models/character';
+import { EffectType } from '../enums/effect-type';
+import { ModifierType } from '../enums/modifier-type';
 import { NightOrder } from '../data/night-order';
 import { RoleType } from '../enums/role-type';
 
@@ -129,6 +131,13 @@ export class CharacterLogic {
 		return jinxes;
 	};
 
+	// A character that secretly takes the place of another (eg the Drunk): during setup it believes it's some other character.
+	// Players never pick one in the buffet modes; the Storyteller turns a pick into one instead
+	static isHidden = (character: Character) => {
+		return character.modifiers.some(m => (m.type === ModifierType.PlayerModifier) && (m.data.type === 'self') && (m.data.setup === 'yes')
+			&& m.data.effects.some(e => e.type === EffectType.BelievesTheyAre));
+	};
+
 	static filterByRole = (characters: Character[], role: RoleType) => {
 		return characters.filter(c => c.role === role);
 	};
@@ -165,7 +174,8 @@ export class CharacterLogic {
 			let monogram = CharacterLogic.getMonogram(c.name);
 			if (used.has(monogram)) {
 				const letters = CharacterLogic.getMonogramWords(c.name).join('');
-				const first = letters[ 0 ].toUpperCase();
+				// A character with no name yet (eg a new homebrew one) has no letters to try
+				const first = (letters[ 0 ] ?? '').toUpperCase();
 				const free = letters.slice(1).split('')
 					.map(l => first + l.toLowerCase())
 					.find(m => !used.has(m));

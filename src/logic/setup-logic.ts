@@ -3,8 +3,10 @@ import { AlignmentType } from '../enums/alignment-type';
 import { BagAdjustmentType } from '../enums/bag-adjustment-type';
 import type { Character } from '../models/character';
 import { CharacterLogic } from './character-logic';
+import type { DraftSettings } from '../models/draft';
 import { Factory } from './factory';
 import { GameLogic } from './game-logic';
+import { GameMode } from '../enums/game-mode';
 import { HistoryLogic } from './history-logic';
 import { ModifierType } from '../enums/modifier-type';
 import { PhaseLogic } from './phase-logic';
@@ -21,12 +23,30 @@ import { Utility } from '../utils/utility';
 
 export type BagChoices = Record<string, string>[];
 
+// What the setup page hands over to start a game
+export interface NewGameData {
+	players: number;
+	script: Script;
+	// Empty in the buffet modes, where the players pick their own characters
+	bagIDs: string[];
+	bluffIDs: string[];
+	otherCharacterIDs: string[];
+	bagChoices: BagChoices;
+	// In the buffet modes, these change how many seats are dealt each type
+	roleCountChanges?: RoleCountChanges;
+	mode?: GameMode;
+	// Sushi Buffet: how the draft runs
+	draftSettings?: DraftSettings;
+}
+
 // What a re-rack carries over into the new setup
 export interface ReRackInfo {
 	playerNames: string[];
 	scriptID: string;
 	otherCharacterIDs: string[];
 	roleCountChanges: RoleCountChanges;
+	mode: GameMode;
+	draftSettings: DraftSettings | null;
 }
 
 // Everything before the first night: building the bag, then placing characters and setup reminders on the seats
@@ -225,8 +245,12 @@ export class SetupLogic {
 			SetupLogic.getBagChoiceOptions(characters, bagIDs, otherIDs, effect).some(c => c.id === choices[index]?.[effect.id])));
 	};
 
-	// A new game from the bag; when re-racking, the players keep their names
-	static createGame = (data: { players: number, script: Script, bagIDs: string[], bluffIDs: string[], otherCharacterIDs: string[], playerNames: string[] | null, bagChoices: BagChoices, roleCountChanges?: RoleCountChanges }): Game => {
+	// A new game from the bag, or in a buffet mode with each seat dealt a type; when re-racking, the players keep their names
+	static createGame = (data: NewGameData & { playerNames: string[] | null }): Game => {
+		const mode = data.mode ?? GameMode.Standard;
+		if (GameLogic.isBuffet(mode) && (data.bagIDs.length > 0)) {
+			throw new Error('Players pick their own characters in this mode, so the bag starts empty.');
+		}
 		const bag = data.bagIDs.map(CharacterLogic.getCharacter);
 		if (!SetupLogic.areBagChoicesComplete(ScriptLogic.getCharacters(data.script), bag, data.otherCharacterIDs, data.bagChoices)) {
 			throw new Error('Choose a valid character for each bag modifier before starting.');
@@ -245,14 +269,83 @@ export class SetupLogic {
 						: modifier)
 			})),
 			bluffs: data.bluffIDs.map(CharacterLogic.getCharacter),
-			otherCharacters: data.otherCharacterIDs.map(CharacterLogic.getCharacter)
+			otherCharacters: data.otherCharacterIDs.map(CharacterLogic.getCharacter),
+			mode: mode
 		});
 
 		const changes = SetupLogic.hasRoleCountChanges(data.roleCountChanges) ? { roleCountChanges: { ...data.roleCountChanges } } : {};
 		const names = data.playerNames;
-		return names
+		const named: Game = names
 			? { ...game, ...changes, players: game.players.map((player, index) => ({ ...player, name: names[ index ] ?? player.name })) }
 			: { ...game, ...changes };
+		return GameLogic.isBuffet(mode)
+			? SetupLogic.dealTypes(named, SetupLogic.getDealCounts(data.players, data.roleCountChanges))
+			: named;
+	};
+
+	// How many seats are dealt each type in a buffet mode: the usual counts, with any changes the Storyteller made.
+	// The characters' own bag changes don't come into it, as nobody has a character yet
+	static getDealCounts = (players: number, changes: RoleCountChanges = {}) => {
+		return GameLogic.getRoleCounts(players, [], [], changes).counts;
+	};
+
+	// The types a seat can be dealt
+	static dealtRoles = [ RoleType.Townsfolk, RoleType.Outsider, RoleType.Minion, RoleType.Demon ];
+
+	// Deals each seat a character type at random, so exactly counts[ type ] seats get each type; a seat's alignment follows its type
+	static dealTypes = (game: Game, counts: Record<RoleType, number>): Game => {
+		const types = Utility.shuffle(SetupLogic.dealtRoles.flatMap(r => Array.from({ length: Math.max(0, counts[ r ]) }, () => r)));
+		if (types.length !== game.players.length) {
+			throw new Error(`The type counts add up to ${types.length}, but there are ${game.players.length} players.`);
+		}
+		return {
+			...game,
+			players: game.players.map((p, n) => ({ ...p, dealtRole: types[ n ], alignment: CharacterLogic.getAlignment(types[ n ]) ?? p.alignment }))
+		};
+	};
+
+	// The Storyteller can change the type a seat was dealt by hand; its alignment follows the new type
+	static setDealtRole = (game: Game, playerID: string, role: RoleType): Game => {
+		return {
+			...game,
+			players: game.players.map(p => p.id === playerID ? { ...p, dealtRole: role, alignment: CharacterLogic.getAlignment(role) ?? p.alignment } : p)
+		};
+	};
+
+	// How many seats were dealt each type
+	static countDealtRoles = (game: Game) => {
+		return SetupLogic.dealtRoles.map(role => ({ role: role, count: game.players.filter(p => p.dealtRole === role).length }));
+	};
+
+	// Seats that don't have a character yet
+	static getUncastPlayers = (game: Game) => {
+		return game.players.filter(p => p.character === null);
+	};
+
+	// What a seat can pick in a buffet mode: pool characters of the type it was dealt, or one only that type may pick
+	// (eg the Summoner, for a Demon); never a banned character, or a hidden one (eg the Drunk), which the Storyteller makes a pick into
+	static getPickOptions = (game: Game, player: Player) => {
+		const role = player.dealtRole;
+		if (!role) {
+			return [];
+		}
+		return ScriptLogic.getCharacters(game.script).filter(c => !c.buffet?.banned && !CharacterLogic.isHidden(c)
+			&& (c.buffet?.pickableBy ? c.buffet.pickableBy.includes(role) : (c.role === role)));
+	};
+
+	// Records the character a player picked in a buffet mode, or clears it; their alignment stays as dealt.
+	// Once every seat has a character, the setup reminders that can only go one way are placed
+	static pickCharacter = (game: Game, playerID: string, characterID: string | null): Game => {
+		const source = characterID ? ScriptLogic.getCharacters(game.script).find(c => c.id === characterID) ?? CharacterLogic.getCharacters().find(c => c.id === characterID) : null;
+		if (characterID && !source) {
+			return game;
+		}
+		const updated: Game = {
+			...game,
+			players: game.players.map(p => p.id === playerID ? { ...p, character: source ? Utility.copy(source) : null } : p)
+		};
+		const finished = (SetupLogic.getUncastPlayers(game).length > 0) && (SetupLogic.getUncastPlayers(updated).length === 0);
+		return finished ? SetupLogic.autoPlaceModifiers(updated) : updated;
 	};
 
 	// Whether the Storyteller has changed any of the usual character type counts
@@ -260,13 +353,15 @@ export class SetupLogic {
 		return Object.values(changes ?? {}).some(n => (n ?? 0) !== 0);
 	};
 
-	// What carries over when a game is re-racked: the players, the script, and the Fabled and Loric
+	// What carries over when a game is re-racked: the players, the mode, the script, the Fabled and Loric, and any changed counts
 	static getReRackInfo = (game: Game): ReRackInfo => {
 		return {
 			playerNames: game.players.map(p => p.name),
 			scriptID: game.script.id,
 			otherCharacterIDs: game.otherCharacters.map(c => c.id),
-			roleCountChanges: game.roleCountChanges ?? {}
+			roleCountChanges: game.roleCountChanges ?? {},
+			mode: game.mode,
+			draftSettings: game.draft?.settings ?? null
 		};
 	};
 
@@ -324,9 +419,9 @@ export class SetupLogic {
 		return (before.bag.length > 0) && (after.bag.length === 0) ? SetupLogic.autoPlaceModifiers(after) : after;
 	};
 
-	// Every required setup modifier is on enough players, with any character it needs picked
+	// Every seat has a character, and every required setup modifier is on enough players, with any character it needs picked
 	static isSetupComplete = (game: Game) => {
-		return SetupLogic.getUnplacedModifiers(game).length === 0;
+		return (SetupLogic.getUncastPlayers(game).length === 0) && (SetupLogic.getUnplacedModifiers(game).length === 0);
 	};
 
 	static beginGame = (game: Game): Game => {

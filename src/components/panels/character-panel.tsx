@@ -75,7 +75,7 @@ export const CharacterPanel = (props: Props) => {
 	const role = (
 		<div {...stylex.props(styles.role)}>
 			<span {...stylex.props(styles.dot)} style={{ backgroundColor: colour }} />
-			{c.role}
+			{c.abilityStyle ? `${c.role} · ${c.abilityStyle}` : c.role}
 		</div>
 	);
 

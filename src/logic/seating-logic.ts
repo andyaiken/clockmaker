@@ -9,11 +9,13 @@ import type { SeatingModifier } from '../models/modifier';
 import { SeatingRequirementType } from '../enums/seating-requirement-type';
 import { Utility } from '../utils/utility';
 
-// A seat during setup; a seat with no character yet could take anything still in the bag
+// A seat during setup; a seat with no character yet could take anything still in the bag.
+// In the buffet modes it was dealt a type instead, which already settles its role and alignment
 interface Seat {
 	playerID: string;
 	character: Character | null;
 	alignment: AlignmentType;
+	dealtRole: RoleType | null;
 }
 
 interface Layout {
@@ -129,7 +131,7 @@ export class SeatingLogic {
 
 	private static getLayout = (game: Game): Layout => {
 		return {
-			seats: game.players.map(p => ({ playerID: p.id, character: p.character, alignment: p.alignment })),
+			seats: game.players.map(p => ({ playerID: p.id, character: p.character, alignment: p.alignment, dealtRole: p.dealtRole })),
 			bag: game.bag
 		};
 	};
@@ -196,8 +198,17 @@ export class SeatingLogic {
 		return types.some(t => (t === character.role) || (t === alignment));
 	};
 
+	// A seat with a character, or one dealt a type that will give it a matching character
 	private static seatMatches = (seat: Seat, types: (AlignmentType | RoleType)[]) => {
-		return (seat.character !== null) && SeatingLogic.characterMatches(seat.character, seat.alignment, types);
+		if (seat.character) {
+			return SeatingLogic.characterMatches(seat.character, seat.alignment, types);
+		}
+		return (seat.dealtRole !== null) && types.some(t => (t === seat.dealtRole) || (t === seat.alignment));
+	};
+
+	// A seat whose role and alignment are settled, by its character or the type it was dealt
+	private static isSettled = (seat: Seat) => {
+		return (seat.character !== null) || (seat.dealtRole !== null);
 	};
 
 	private static countBagMatches = (layout: Layout, types: (AlignmentType | RoleType)[]) => {
@@ -216,12 +227,12 @@ export class SeatingLogic {
 				}
 				const inBag = SeatingLogic.countBagMatches(layout, requirement.data.types) > 0;
 				return [ at(ownerIndex - 1), at(ownerIndex + 1) ]
-					.some(seat => SeatingLogic.seatMatches(seat, requirement.data.types) || (!seat.character && inBag));
+					.some(seat => SeatingLogic.seatMatches(seat, requirement.data.types) || (!SeatingLogic.isSettled(seat) && inBag));
 			}
 			case SeatingRequirementType.InLine: {
 				const types = requirement.data.types;
 				const matching = layout.seats.map((seat, index) => ({ seat, index })).filter(s => SeatingLogic.seatMatches(s.seat, types)).map(s => s.index);
-				const blocked = layout.seats.map((seat, index) => ({ seat, index })).filter(s => s.seat.character && !SeatingLogic.seatMatches(s.seat, types)).map(s => s.index);
+				const blocked = layout.seats.map((seat, index) => ({ seat, index })).filter(s => SeatingLogic.isSettled(s.seat) && !SeatingLogic.seatMatches(s.seat, types)).map(s => s.index);
 				// The line must be long enough for everyone of these types, both seated and still in the bag
 				const length = matching.length + SeatingLogic.countBagMatches(layout, types);
 				const middle = requirement.data.ownerInMiddle && (ownerIndex !== null);
@@ -250,7 +261,7 @@ export class SeatingLogic {
 				if (count < 2) {
 					return false;
 				}
-				const canBe = (seat: Seat, alignment: AlignmentType) => seat.character
+				const canBe = (seat: Seat, alignment: AlignmentType) => SeatingLogic.isSettled(seat)
 					? seat.alignment === alignment
 					: layout.bag.some(c => CharacterLogic.getAlignment(c.role) === alignment);
 				const sameAlignment = (a: Seat, b: Seat) => [ AlignmentType.Good, AlignmentType.Evil ].some(al => canBe(a, al) && canBe(b, al));

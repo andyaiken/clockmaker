@@ -1,4 +1,5 @@
 import type { BagModifier, PlayerModifier } from '../models/modifier';
+import { AbilityStyle } from '../enums/ability-style';
 import { BagAdjustmentType } from '../enums/bag-adjustment-type';
 import type { Character } from '../models/character';
 import { CharacterLogic } from './character-logic';
@@ -347,7 +348,9 @@ export class HomebrewCharacterLogic {
 			modifiers: d.modifiers!,
 			jinxes: d.jinxes!,
 			alerts: isList(d.alerts) ? d.alerts : character.alerts,
-			nightOrder: d.nightOrder ?? character.nightOrder
+			nightOrder: d.nightOrder ?? character.nightOrder,
+			...((d.buffet && (typeof d.buffet === 'object')) ? { buffet: d.buffet } : {}),
+			...(Object.values(AbilityStyle).includes(d.abilityStyle as AbilityStyle) ? { abilityStyle: d.abilityStyle } : {})
 		};
 	};
 

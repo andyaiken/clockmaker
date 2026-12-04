@@ -12,12 +12,14 @@ import type { DayAction } from '../../../../models/day-action.ts';
 import { DayLogic } from '../../../../logic/day-logic.ts';
 import type { DayTimer } from '../../../../hooks/use-day-timer.ts';
 import { DescriptionLogic } from '../../../../logic/description-logic.ts';
+import { DraftLogic } from '../../../../logic/draft-logic.ts';
 import type { Game } from '../../../../models/game.ts';
 import { GameLogic } from '../../../../logic/game-logic.ts';
 import { GrimoireCentre } from './grimoire-centre.tsx';
 import type { GrimoireView } from '../../../../logic/grimoire-view-logic.ts';
 import { GrimoireViewLogic } from '../../../../logic/grimoire-view-logic.ts';
 import { HistoryLogic } from '../../../../logic/history-logic.ts';
+import { PhaseType } from '../../../../enums/phase-type.ts';
 import type { Player } from '../../../../models/player.ts';
 import { PlayerState } from '../../../../enums/player-state.ts';
 import { Popover } from '../../../controls/popover.tsx';
@@ -279,6 +281,8 @@ export const GrimoirePanel = (props: Props) => {
 
 	const view = props.privacy ? 'characters' : (props.view ?? 'characters');
 	const spotlight = !props.privacy && ((props.highlightedPlayerIDs?.length ?? 0) > 0);
+	// Sushi Buffet: the seat drafting now
+	const draftingID = !props.privacy && (props.game.phase.type === PhaseType.Setup) ? DraftLogic.getCurrentSeat(props.game)?.player.id ?? null : null;
 
 	// Reminders that can be dragged to another seat, by key; only on the live grimoire
 	const movable = new Map<string, { ownerID: string, modifierID: string }>();
@@ -300,6 +304,14 @@ export const GrimoirePanel = (props: Props) => {
 					label: DescriptionLogic.getReminderLabel(pm.modifier)
 				};
 			});
+		// Reminders the Storyteller placed that belong to no character (eg making a player drunk)
+		GameLogic.getStorytellerModifiersOnPlayer(props.game, player).forEach(m => reminders.push({
+			movable: false,
+			key: `storyteller-${m.id}`,
+			monogram: 'ST',
+			role: null,
+			label: DescriptionLogic.getReminderLabel(m)
+		}));
 		const believed = GrimoireViewLogic.getBelieved(props.game, player);
 		if (believed) {
 			reminders.push({ movable: false, key: 'believed', monogram: getMonogram(believed.id, believed.name), role: believed.role, label: `Thinks ${believed.name}` });
@@ -311,13 +323,16 @@ export const GrimoirePanel = (props: Props) => {
 		return {
 			id: player.id,
 			name: player.name,
-			character: player.character ? { name: player.character.name, role: player.character.role } : null,
+			// In the buffet modes, a seat shows the type it was dealt until its player picks a character
+			character: player.character
+				? { name: player.character.name, role: player.character.role }
+				: player.dealtRole ? { name: player.dealtRole, role: player.dealtRole, dealt: true } : null,
 			dead: player.state !== PlayerState.Alive,
 			ghostVote: player.state === PlayerState.DeadWithGhostVote,
 			reminders: reminders,
 			badge: GrimoireViewLogic.getBadge(props.game, player, view),
 			selected: player.id === props.selectedPlayerID,
-			highlighted: woken || dayState.picked,
+			highlighted: woken || dayState.picked || (player.id === draftingID),
 			target: targetPlayerIDs.includes(player.id) || (props.seatPick?.pickedIDs.includes(player.id) ?? false),
 			// A spotlight: while players are being woken, everyone else dims
 			dimmed: !dayState.available || (props.seatPick ? !props.seatPick.availableIDs.includes(player.id) : (spotlight && !woken)),

@@ -1,3 +1,4 @@
+import { AbilityStyle } from '../../enums/ability-style';
 import { AlignmentType } from '../../enums/alignment-type';
 import type { Character } from '../../models/character';
 import { Factory } from '../../logic/factory';
@@ -7,6 +8,7 @@ export const Outsiders: Character[] = [
 	Factory.createCharacter({
 		id: 'barber',
 		role: RoleType.Outsider,
+		abilityStyle: AbilityStyle.Triggered,
 		wakesAfterDeath: true,
 		alerts: [
 			Factory.createAlert({
@@ -34,6 +36,7 @@ export const Outsiders: Character[] = [
 	Factory.createCharacter({
 		id: 'butler',
 		role: RoleType.Outsider,
+		abilityStyle: AbilityStyle.EachNight,
 		wakesFirstNight: [
 			Factory.createShowPlayerChoosePlayers({
 				id: 'butler_first_1',
@@ -79,6 +82,7 @@ export const Outsiders: Character[] = [
 	Factory.createCharacter({
 		id: 'damsel',
 		role: RoleType.Outsider,
+		abilityStyle: AbilityStyle.Passive,
 		modifiers: [
 			Factory.createPlayerModifier({
 				id: 'damsel_guess_used',
@@ -125,6 +129,7 @@ export const Outsiders: Character[] = [
 	Factory.createCharacter({
 		id: 'drunk',
 		role: RoleType.Outsider,
+		abilityStyle: AbilityStyle.Passive,
 		modifiers: [
 			Factory.createPlayerModifier({
 				id: 'drunk_setup',
@@ -149,6 +154,7 @@ export const Outsiders: Character[] = [
 	Factory.createCharacter({
 		id: 'golem',
 		role: RoleType.Outsider,
+		abilityStyle: AbilityStyle.OncePerGame,
 		alerts: [
 			Factory.createAlert({
 				id: 'golem_nominates',
@@ -169,6 +175,8 @@ export const Outsiders: Character[] = [
 	Factory.createCharacter({
 		id: 'goon',
 		role: RoleType.Outsider,
+		abilityStyle: AbilityStyle.EachNight,
+		buffet: { changesAlignment: true },
 		modifiers: [
 			Factory.createPlayerModifier({
 				id: 'goon_drunk',
@@ -187,6 +195,7 @@ export const Outsiders: Character[] = [
 	Factory.createCharacter({
 		id: 'hatter',
 		role: RoleType.Outsider,
+		abilityStyle: AbilityStyle.Triggered,
 		wakesAfterDeath: true,
 		alerts: [
 			Factory.createAlert({
@@ -214,6 +223,8 @@ export const Outsiders: Character[] = [
 	Factory.createCharacter({
 		id: 'heretic',
 		role: RoleType.Outsider,
+		abilityStyle: AbilityStyle.Passive,
+		buffet: { torExcluded: true },
 		modifiers: [
 			Factory.createPlayerModifier({
 				id: 'heretic_win_condition',
@@ -232,6 +243,7 @@ export const Outsiders: Character[] = [
 	Factory.createCharacter({
 		id: 'hermit',
 		role: RoleType.Outsider,
+		abilityStyle: AbilityStyle.Passive,
 		modifiers: [
 			Factory.createBagModifier({
 				id: 'hermit_mod',
@@ -249,6 +261,7 @@ export const Outsiders: Character[] = [
 	Factory.createCharacter({
 		id: 'klutz',
 		role: RoleType.Outsider,
+		abilityStyle: AbilityStyle.Triggered,
 		alerts: [
 			Factory.createAlert({
 				id: 'klutz_dies',
@@ -275,6 +288,7 @@ export const Outsiders: Character[] = [
 	Factory.createCharacter({
 		id: 'lunatic',
 		role: RoleType.Outsider,
+		abilityStyle: AbilityStyle.Passive,
 		// No wakes of their own: they wake as the Demon they believe they are, and get Demon info as if they were it
 		modifiers: [
 			Factory.createPlayerModifier({
@@ -341,6 +355,7 @@ export const Outsiders: Character[] = [
 	Factory.createCharacter({
 		id: 'moonchild',
 		role: RoleType.Outsider,
+		abilityStyle: AbilityStyle.Triggered,
 		alerts: [
 			Factory.createAlert({
 				id: 'moonchild_dies',
@@ -366,11 +381,14 @@ export const Outsiders: Character[] = [
 	}),
 	Factory.createCharacter({
 		id: 'mutant',
-		role: RoleType.Outsider
+		role: RoleType.Outsider,
+		abilityStyle: AbilityStyle.Passive
 	}),
 	Factory.createCharacter({
 		id: 'ogre',
 		role: RoleType.Outsider,
+		abilityStyle: AbilityStyle.FirstNight,
+		buffet: { changesAlignment: true },
 		wakesFirstNight: [
 			Factory.createShowPlayerChoosePlayers({
 				id: 'ogre_first_1',
@@ -394,6 +412,7 @@ export const Outsiders: Character[] = [
 	Factory.createCharacter({
 		id: 'plaguedoctor',
 		role: RoleType.Outsider,
+		abilityStyle: AbilityStyle.Triggered,
 		alerts: [
 			Factory.createAlert({
 				id: 'plaguedoctor_dies',
@@ -414,6 +433,8 @@ export const Outsiders: Character[] = [
 	Factory.createCharacter({
 		id: 'politician',
 		role: RoleType.Outsider,
+		abilityStyle: AbilityStyle.Passive,
+		buffet: { changesAlignment: true },
 		modifiers: [
 			Factory.createPlayerModifier({
 				id: 'politician_win_condition',
@@ -432,6 +453,7 @@ export const Outsiders: Character[] = [
 	Factory.createCharacter({
 		id: 'puzzlemaster',
 		role: RoleType.Outsider,
+		abilityStyle: AbilityStyle.OncePerGame,
 		modifiers: [
 			Factory.createPlayerModifier({
 				id: 'puzzlemaster_setup',
@@ -457,6 +479,7 @@ export const Outsiders: Character[] = [
 	Factory.createCharacter({
 		id: 'recluse',
 		role: RoleType.Outsider,
+		abilityStyle: AbilityStyle.Passive,
 		modifiers: [
 			Factory.createPlayerModifier({
 				id: 'recluse_misregisters',
@@ -476,6 +499,7 @@ export const Outsiders: Character[] = [
 	Factory.createCharacter({
 		id: 'saint',
 		role: RoleType.Outsider,
+		abilityStyle: AbilityStyle.Triggered,
 		alerts: [
 			Factory.createAlert({
 				id: 'saint_executed',
@@ -502,6 +526,7 @@ export const Outsiders: Character[] = [
 	Factory.createCharacter({
 		id: 'snitch',
 		role: RoleType.Outsider,
+		abilityStyle: AbilityStyle.Passive,
 		wakesFirstNight: [
 			// Shown to each Minion, not the Snitch
 			Factory.createShowPlayerBluffsAre({
@@ -514,6 +539,7 @@ export const Outsiders: Character[] = [
 	Factory.createCharacter({
 		id: 'sweetheart',
 		role: RoleType.Outsider,
+		abilityStyle: AbilityStyle.Triggered,
 		wakesAfterDeath: true,
 		alerts: [
 			Factory.createAlert({
@@ -546,6 +572,7 @@ export const Outsiders: Character[] = [
 	Factory.createCharacter({
 		id: 'tinker',
 		role: RoleType.Outsider,
+		abilityStyle: AbilityStyle.Passive,
 		wakesOtherNights: [
 			Factory.createShowPlayerStorytellerAction({
 				id: 'tinker_other_1',
@@ -564,6 +591,8 @@ export const Outsiders: Character[] = [
 	Factory.createCharacter({
 		id: 'zealot',
 		role: RoleType.Outsider,
+		abilityStyle: AbilityStyle.Passive,
+		buffet: { torExcluded: true },
 		modifiers: [
 			Factory.createPlayerModifier({
 				id: 'zealot_must_vote',

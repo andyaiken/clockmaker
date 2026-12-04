@@ -6,6 +6,7 @@ import { BagAdjustmentType } from '../enums/bag-adjustment-type';
 import type { Character } from '../models/character';
 import { CharacterLogic } from './character-logic';
 import { EffectType } from '../enums/effect-type';
+import { GameMode } from '../enums/game-mode';
 import { ModifierType } from '../enums/modifier-type';
 import type { Player } from '../models/player';
 import { PlayerState } from '../enums/player-state';
@@ -13,6 +14,11 @@ import { RoleType } from '../enums/role-type';
 import { ScriptLogic } from './script-logic';
 
 export class GameLogic {
+	// The players pick their own characters, from the type each seat was dealt, rather than drawing them from the bag
+	static isBuffet = (mode: GameMode) => {
+		return mode !== GameMode.Standard;
+	};
+
 	// The number of each role the bag needs, given the characters in it and any Fabled or Loric (eg the Pope) in the game,
 	// and any changes the Storyteller made to the usual counts
 	static getRoleCounts = (players: number, characters: Character[], others: Character[] = [], changes: RoleCountChanges = {}) => {
@@ -207,7 +213,8 @@ export class GameLogic {
 			character: character,
 			alignment: AlignmentType.Good,
 			state: PlayerState.Alive,
-			death: null
+			death: null,
+			dealtRole: null
 		};
 	};
 
@@ -280,6 +287,21 @@ export class GameLogic {
 		}
 
 		return GameLogic.setModifierPlayerIDs(game, ownerID, modifierID, modifier.data.playerIDs.filter(id => id !== playerID));
+	};
+
+	// Reminders the Storyteller placed that belong to no character (eg making a player drunk), on this player
+	static getStorytellerModifiersOnPlayer = (game: Game, player: Player) => {
+		return game.modifiers.filter(m => m.data.playerIDs.includes(player.id));
+	};
+
+	// Takes a Storyteller reminder off a player; once it's on nobody, it goes
+	static removeStorytellerModifier = (game: Game, modifierID: string, playerID: string): Game => {
+		return {
+			...game,
+			modifiers: game.modifiers
+				.map(m => m.id === modifierID ? { ...m, data: { ...m.data, playerIDs: m.data.playerIDs.filter(id => id !== playerID) } } : m)
+				.filter(m => m.data.playerIDs.length > 0)
+		};
 	};
 
 	// Characters the Storyteller can give a player: the script's, and any Fabled or Loric in the game

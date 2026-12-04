@@ -1,3 +1,4 @@
+import type { AbilityStyle } from '../enums/ability-style';
 import type { Alert } from './alert';
 import type { Modifier } from './modifier';
 import type { RoleType } from '../enums/role-type';
@@ -27,6 +28,21 @@ export interface Character {
 	almanac?: string;
 	// For homebrew characters: the night order entry each wakes after, or null if it doesn't wake that night
 	nightOrder?: { firstNight: string | null, otherNights: string | null };
+	// Rules for the modes where players pick their own characters; missing if none apply
+	buffet?: BuffetRules;
+	// How the ability is used (eg Each Night*); missing for characters that don't have one (Fabled, Loric)
+	abilityStyle?: AbilityStyle;
+}
+
+export interface BuffetRules {
+	// Can't be picked or offered at all (eg the Atheist)
+	banned?: boolean;
+	// Only a player dealt one of these types may pick it (eg the Summoner, by a Demon); missing means anyone dealt its own type
+	pickableBy?: RoleType[];
+	// Can change someone's alignment (eg the Fang Gu or the Goon), so an Ivory draft allows at most one
+	changesAlignment?: boolean;
+	// Left out of the pool by default when Tor is on (eg the Magician)
+	torExcluded?: boolean;
 }
 
 export interface Jinx {

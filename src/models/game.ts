@@ -1,6 +1,8 @@
 import type { AlignmentType } from '../enums/alignment-type';
 import type { Character } from './character';
 import type { Day } from './day';
+import type { DraftState } from './draft';
+import type { GameMode } from '../enums/game-mode';
 import type { LogEntry } from './log-entry';
 import type { Night } from './night';
 import type { Phase } from './phase';
@@ -36,6 +38,8 @@ export interface GameResult {
 
 export interface Game {
 	id: string;
+	// How the players get their characters
+	mode: GameMode;
 	script: Script;
 	players: Player[];
 	bag: Character[];
@@ -60,6 +64,12 @@ export interface Game {
 
 	// Set once the game is finished
 	result?: GameResult;
+
+	// Whale Buffet: the characters players were asked to reconsider, which evil learns on Night 1
+	reconsidered: string[];
+
+	// Sushi Buffet: the draft that gives the players their characters; null in other modes
+	draft: DraftState | null;
 
 	// The Storyteller's changes to the usual character type counts, kept so a re-rack starts with them; missing if none
 	roleCountChanges?: RoleCountChanges;

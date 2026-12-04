@@ -7,10 +7,13 @@ import { RoleType } from '../../../../enums/role-type.ts';
 interface Props {
 	character: Character;
 	monogram: string;
-	// 'standard' is the full card, with the ability; 'compact' is a tile for showing several characters at once
-	size: 'standard' | 'compact';
+	// 'standard' is the full card, with the ability; 'compact' is a tile for showing several characters at once;
+	// 'offer' is a tile with the ability, for a player choosing between a few characters
+	size: 'standard' | 'compact' | 'offer';
 	// Shown as a pill on the card, when the player is told their alignment
 	alignment?: AlignmentType | null;
+	// Shows how the ability is used, under the role (Sushi Buffet with Tor)
+	showAbilityStyle?: boolean;
 }
 
 // Cards are drawn on the reveal overlay, which is always dark
@@ -37,6 +40,14 @@ const styles = stylex.create({
 		minWidth: '140px',
 		maxWidth: '220px',
 		padding: '28px 16px 24px',
+		borderRadius: '24px'
+	},
+	// Three fit side by side on an iPad in landscape, each with room for its ability
+	offer: {
+		flex: '1 1 0',
+		minWidth: '220px',
+		maxWidth: '340px',
+		padding: '28px 20px 24px',
 		borderRadius: '24px'
 	},
 	disc: {
@@ -91,6 +102,13 @@ const styles = stylex.create({
 		lineHeight: 1.45,
 		color: 'rgba(255, 255, 255, 0.72)'
 	},
+	abilityOffer: {
+		fontSize: '16px',
+		lineHeight: 1.4
+	},
+	ruleOffer: {
+		margin: '16px 0 14px'
+	},
 	alignment: {
 		display: 'inline-flex',
 		alignItems: 'center',
@@ -100,6 +118,16 @@ const styles = stylex.create({
 		borderRadius: '999px',
 		fontSize: '20px',
 		fontWeight: '700'
+	},
+	style: {
+		marginTop: '10px',
+		padding: '4px 12px',
+		borderRadius: '999px',
+		borderWidth: '1px',
+		borderStyle: 'solid',
+		fontSize: '14px',
+		fontWeight: '700',
+		letterSpacing: '0.04em'
 	},
 	dot: {
 		width: '10px',
@@ -113,13 +141,15 @@ export const CharacterCard = (props: Props) => {
 	const c = props.character;
 	const colour = ColourLogic.roleColour(c.role);
 	const standard = props.size === 'standard';
+	const offer = props.size === 'offer';
+	const sizeStyle = { standard: styles.standard, compact: styles.compact, offer: styles.offer }[ props.size ];
 	const mix = (percent: number) => `color-mix(in srgb, ${colour} ${percent}%, transparent)`;
 	// The alignment's colour is good's or evil's, whatever the character's role
 	const teamColour = ColourLogic.roleColour(props.alignment === AlignmentType.Evil ? RoleType.Demon : RoleType.Townsfolk);
 
 	return (
 		<div
-			{...stylex.props(styles.card, standard ? styles.standard : styles.compact)}
+			{...stylex.props(styles.card, sizeStyle)}
 			style={{
 				borderColor: mix(28),
 				// A glow of the role's colour behind the monogram
@@ -132,10 +162,15 @@ export const CharacterCard = (props: Props) => {
 			<div {...stylex.props(styles.role)} style={{ color: colour }}>{c.role}</div>
 			<div {...stylex.props(styles.name, standard ? styles.nameStandard : styles.nameCompact)}>{c.name}</div>
 			{
-				standard && c.ability ?
+				props.showAbilityStyle && c.abilityStyle ?
+					<div {...stylex.props(styles.style)} style={{ color: colour, borderColor: mix(50) }}>{c.abilityStyle}</div>
+					: null
+			}
+			{
+				(standard || offer) && c.ability ?
 					<>
-						<div {...stylex.props(styles.rule)} style={{ backgroundColor: mix(60) }} />
-						<div {...stylex.props(styles.ability)}>{c.ability}</div>
+						<div {...stylex.props(styles.rule, offer && styles.ruleOffer)} style={{ backgroundColor: mix(60) }} />
+						<div {...stylex.props(styles.ability, offer && styles.abilityOffer)}>{c.ability}</div>
 					</>
 					: null
 			}

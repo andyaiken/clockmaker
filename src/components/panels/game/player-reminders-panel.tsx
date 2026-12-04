@@ -87,6 +87,8 @@ const styles = stylex.create({
 
 export const PlayerRemindersPanel = (props: Props) => {
 	const placed = GameLogic.getModifiersOnPlayer(props.game, props.player);
+	// Reminders the Storyteller placed that belong to no character (eg making a player drunk)
+	const storyteller = GameLogic.getStorytellerModifiersOnPlayer(props.game, props.player);
 	const available = GameLogic.getAvailableModifiers(props.game, props.player);
 	const states = GameLogic.getStateLabels(props.game, props.player);
 	// Who they think they are (eg the Drunk's Townsfolk), as the grimoire shows it on their seat
@@ -103,7 +105,25 @@ export const PlayerRemindersPanel = (props: Props) => {
 					</div>
 					: null
 			}
-			{placed.length === 0 ? <Text type='dimmed'>No reminders placed</Text> : null}
+			{(placed.length === 0) && (storyteller.length === 0) ? <Text type='dimmed'>No reminders placed</Text> : null}
+			{
+				storyteller.length > 0 ?
+					<ul {...stylex.props(styles.list)}>
+						{storyteller.map(modifier => (
+							<li key={modifier.id} {...stylex.props(styles.placed)}>
+								<div {...stylex.props(styles.reminder)}>
+									<Tags size={20} aria-hidden='true' {...stylex.props(styles.icon)} />
+									<div {...stylex.props(styles.details)} title={modifier.data.text}>
+										<div {...stylex.props(styles.name)}>{DescriptionLogic.getReminderLabel(modifier)}</div>
+										<div {...stylex.props(styles.source)}>From the Storyteller</div>
+									</div>
+									<Button type='quiet' icon={X} iconOnly={true} label={`Remove ${DescriptionLogic.getModifierName(modifier)}`} onClick={() => props.onChange(GameLogic.removeStorytellerModifier(props.game, modifier.id, props.player.id))} />
+								</div>
+							</li>
+						))}
+					</ul>
+					: null
+			}
 			{
 				placed.length > 0 ?
 					<ul {...stylex.props(styles.list)}>

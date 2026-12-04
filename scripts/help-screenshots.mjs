@@ -87,7 +87,7 @@ const pageHelpers = () => {
 		document.querySelector('[role=dialog][aria-label="Shown to player"]')?.click();
 		await wait(250);
 	};
-	window.help = { wait, button, click, radio, section, seat, tapSeat, centre, pointer, card, character, closeReveal };
+	window.help = { wait, buttons, button, click, radio, section, seat, tapSeat, centre, pointer, card, character, closeReveal };
 };
 
 const main = async () => {
@@ -479,6 +479,71 @@ const main = async () => {
 		await run(() => help.click('Back to Day 1'));
 		await run(() => help.click('Home (the game is saved)'));
 		await shot('home');
+
+		// Game types: a Whale Buffet game with the same players, dealt types and some recorded picks
+		await run(async () => {
+			await help.click('Start A New Game');
+			await help.radio('Whale Buffet');
+			await help.click('Next: pool');
+			await help.click('Next: types');
+			await help.click('Fill randomly');
+		});
+		await shot('setup-types');
+		await run(async () => {
+			await help.click('Start');
+			await help.click('Replace it');
+		});
+		for (let i = 0; i < TABLE.length; i++) {
+			await page.fill(`#player-name-${i}`, TABLE[ i ][ 0 ]);
+		}
+		await page.locator('body').click({ position: { x: 5, y: 5 } });
+		await run(() => help.radio('Record Picks'));
+		// Each player picks the first character offered, so two players dealt the same type pick the same character
+		for (const [ name ] of TABLE.slice(0, 6)) {
+			await page.getByRole('button', { name: 'Not picked' }).first().click();
+			await page.getByRole('dialog', { name: `${name} picks` }).getByRole('radio').first().click();
+		}
+		// Cora is asked to reconsider, and picks again; then the warning about a character picked twice is brought into view
+		await page.getByRole('button', { name: /^Ask Cora to reconsider/ }).click();
+		await page.getByRole('button', { name: 'Not picked' }).first().click();
+		await page.getByRole('dialog', { name: 'Cora picks' }).getByRole('radio').nth(1).click();
+		await page.getByText('might be drunk').first().scrollIntoViewIfNeeded();
+		await shot('buffet-picks');
+		await run(() => help.click('Home (the game is saved)'));
+
+		// Sushi Buffet: the same players draft; Ada, first in the draft order, is offered three characters and picks one
+		await run(async () => {
+			await help.click('Start A New Game');
+			await help.radio('Sushi Buffet');
+			await help.click('Next: pool');
+			await help.click('Next: draft');
+		});
+		await page.getByText('Offers', { exact: true }).scrollIntoViewIfNeeded();
+		await shot('setup-draft');
+		await run(async () => {
+			await help.click('Start');
+			await help.click('Replace it');
+		});
+		for (let i = 0; i < TABLE.length; i++) {
+			await page.fill(`#player-name-${i}`, TABLE[ i ][ 0 ]);
+		}
+		await page.locator('body').click({ position: { x: 5, y: 5 } });
+		await run(async () => {
+			await help.radio('Draft');
+			await help.click('Show to Ada');
+			document.querySelector('[role=dialog] button[aria-pressed]').click();
+			await help.wait(250);
+		});
+		await shot('draft-offer');
+		await run(async () => {
+			help.buttons().find(b => b.textContent.trim().startsWith('Confirm the')).click();
+			await help.wait(250);
+			// The pass-back cover needs a tap to close
+			document.querySelector('[role=dialog]').click();
+			await help.wait(250);
+		});
+		await shot('draft-panel');
+		await run(() => help.click('Home (the game is saved)'));
 
 		// Scripts
 		await run(async () => {

@@ -73,10 +73,11 @@ export const HelpContent: HelpSection[] = [
 			{
 				id: 'setup-players',
 				title: 'Players and script',
-				summary: 'Choose how many are playing (5 to 15), then the script. Only scripts that suit that many players are offered; with 5 or 6 players, turn on "Show full scripts" to see the full scripts as well.',
+				summary: 'Choose how many are playing (5 to 15) and the game type, then the script. Only scripts that suit that many players are offered; with 5 or 6 players, turn on "Show full scripts" to see the full scripts as well.',
 				tips: [
 					'You name the players once the game starts, so names can go round the table as people sit down.',
-					'Re-racking keeps the players and script, and starts straight on the bag.'
+					'Standard is the usual game, with a bag. The other game types let players pick their own characters: see Game types.',
+					'Re-racking keeps the players, game type and script, and starts straight on the bag.'
 				],
 				screenshot: 'setup-players'
 			},
@@ -106,6 +107,93 @@ export const HelpContent: HelpSection[] = [
 					'Begin Game, at the bottom of the panel, is ready once every character is seated and any setup reminders are placed.'
 				],
 				screenshot: 'seating'
+			}
+		]
+	},
+	{
+		id: 'game-types',
+		title: 'Game types',
+		intro: 'Choose a game type under the player count. In a Standard game, characters come from the bag. In the buffet game types, each seat is dealt a character type at random, and the players choose their own characters. Once every seat has a character, the game runs as usual.',
+		topics: [
+			{
+				id: 'buffet-setup',
+				title: 'Setting up a buffet game',
+				summary: 'Instead of a script, choose the pool players pick from: All characters (every official and homebrew character, the default), or any script. Instead of the bag, choose how many seats are dealt each type.',
+				steps: [
+					'The counts start at the usual numbers for the player count. Change the Outsiders, Minions and Demons; Townsfolk make up the rest.',
+					'Characters that change the bag, like the Baron, don\'t change the counts: nobody has a character when the types are dealt.',
+					'Start deals the types. Each seat shows its type, in its colour, until its player has a character.'
+				],
+				screenshot: 'setup-types'
+			},
+			{
+				id: 'whale-buffet',
+				title: 'Whale Buffet',
+				summary: 'Each player chooses any character of the type they were dealt. Record their choices in the phase panel\'s Record Picks step.',
+				steps: [
+					'Choose the bluffs while setting up, or fill them randomly. A bluff that a player then picks gets a warning, with Redraw to swap it.',
+					'In Record Picks, tap Not picked beside a player to record their choice. A character someone else has picked is still offered, and says who has it.',
+					'The Atheist, Engineer and Pit-Hag are never offered, nor are the Drunk, Lunatic and Marionette. Only a player dealt the Demon can pick the Summoner.',
+					'If a choice won\'t be fun, tap the arrow beside it to ask the player to reconsider. Their choice is cleared, and on Night 1 the Minions and Demon learn which characters were reconsidered, even in a game of 5 or 6. Deselect a character under Reconsidered to keep it from them.',
+					'When more than one player picks the same character, one or more of them might be drunk: select those players to put your Drunk reminder on them.',
+					'Setup reminders, like the Fortune Teller\'s red herring, are placed as usual in Add Reminders once every player has a character.'
+				],
+				tips: [
+					'To change the type a seat was dealt, tap the seat, then Edit in its panel.',
+					'Players can\'t pick the Drunk, Lunatic or Marionette, but you can still make a player one by changing their character in their panel.',
+					'Players are already sitting down, so a seating rule (eg the Marionette next to the Demon) can\'t be arranged. If one isn\'t met, you\'ll see a warning.'
+				],
+				screenshot: 'buffet-picks'
+			},
+			{
+				id: 'sushi-setup',
+				title: 'Setting up a Sushi Buffet',
+				summary: 'Sushi Buffet is a draft: the iPad goes round the table, and each player chooses their character from a few they are offered. Set the counts as for any buffet game, then choose how the offers are made.',
+				steps: [
+					'Mulligans: each offer starts with 3 characters. A player can swap theirs for 2 new ones, then 1, or go straight from 3 to 1, or not swap at all.',
+					'Recycle puts characters that players turned down back in the pool. It\'s suggested when the pool is small for the player count.',
+					'Ivory draft allows at most one character that can change a player\'s alignment, like the Fang Gu or the Goon.',
+					'Jinxed characters: a character with a jinx against one already drafted can be offered as usual, half as often, or not at all.',
+					'Linked characters, like the Huntsman and the Damsel: with Adds, drafting one gives the other to a seat still to draft; with Needs, one is only offered once the other is in play.',
+					'Duplicates: whether a character already drafted can be offered again, and how often.',
+					'Hidden characters: the Drunk, Lunatic and Marionette are never offered, but you can make a player one of them during the draft. Turn off any you don\'t want.',
+					'Tor: each draft card says how the character\'s ability is used, like Each Night* or Once per Game. The Magician, Poppy Grower, Heretic and Zealot leave the pool; turn any of them back on to keep it. You might also want to take the Princess and the Golem out.'
+				],
+				screenshot: 'setup-draft'
+			},
+			{
+				id: 'sushi-offer',
+				title: 'Drafting a character',
+				summary: 'Show to Player puts their offer on screen. They tap a character, then confirm it, or swap the offer for fewer new choices.',
+				steps: [
+					'Each card shows the character\'s ability, so the player can choose without the script.',
+					'Once they confirm, the screen says to pass the iPad back. Tap it to close, so the next player doesn\'t see the pick.'
+				],
+				tips: [
+					'With the hand-over screen turned on in Settings, the offer starts with a screen naming who to hand the iPad to.',
+					'Press Escape to close the offer without a pick. Show to Player opens the same offer again.'
+				],
+				screenshot: 'draft-offer'
+			},
+			{
+				id: 'sushi-buffet',
+				title: 'Running the draft',
+				summary: 'The Draft step in the phase panel goes through the seats in order, clockwise from the top of the grimoire. The seat drafting now is lit up on the circle.',
+				steps: [
+					'Before showing the offer, you can rig it: characters you choose are always offered to that seat.',
+					'Once the player has picked, Accept it, Redraft for a new offer, or Skip the seat to set its character yourself by editing the player.',
+					'A character that changes the counts, like the Baron, asks what to do: apply the change, and the seats still to draft are re-dealt to match, changing as few as possible; or skip it.',
+					'Drunk: once a player has drafted a Townsfolk, you can make them the Drunk. They believe they are what they drafted, and their seat takes an Outsider slot.',
+					'Lunatic: mark a seat before it drafts. It\'s offered Demons, and believes it\'s the one it picks.',
+					'Marionette: a Minion slot is held back. Once the Demon has drafted, choose one of the Demon\'s neighbours to be the Marionette, or release the slot for a Minion to draft.',
+					'When every seat has a character, the bluffs are drawn from good characters nobody drafted. Draw again for others.'
+				],
+				tips: [
+					'Change the draft order with the arrows beside each seat.',
+					'If the pool runs out for a seat, you can allow characters other players turned down, or skip the seat.',
+					'The debrief lists what each seat was offered and drafted.'
+				],
+				screenshot: 'draft-panel'
 			}
 		]
 	},
@@ -381,7 +469,7 @@ export const HelpContent: HelpSection[] = [
 			{
 				id: 'browse',
 				title: 'Browsing',
-				summary: 'Pick a script to read it as a script sheet: every character\'s monogram, name and ability, grouped by role, with its jinxes. The book beside a character opens its almanac page.',
+				summary: 'Pick a script to read it as a script sheet: every character\'s monogram, name, ability style and ability, grouped by role, with its jinxes. The book beside a character opens its almanac page.',
 				steps: [
 					'Use Scripts and Characters in the header to switch between the two libraries.',
 					'The search box filters the list by script name, author or character: type a character to find every script with them in. Choosing a script for a new game has the same search.',
@@ -425,7 +513,7 @@ export const HelpContent: HelpSection[] = [
 				title: 'Homebrew characters',
 				summary: 'New character adds a character to your library; it can then be added to any homebrew script, or chosen as a Fabled or Loric during setup. Edit it one part at a time, using the tabs.',
 				steps: [
-					'Character: its name, role, ability and almanac link.',
+					'Character: its name, role, ability, ability style (how the ability is used, eg Each Night*) and almanac link.',
 					'First night and Other nights: whether it wakes, which character it wakes after, and each step when it does: what the player is shown, what they choose, and what happens to who they choose. Some answers can be worked out from the grimoire for you.',
 					'Reminders: each token it puts in the grimoire, who it can go on, when it\'s placed and removed, and what it does to that player (poisoned, protected, woken, and so on).',
 					'Alerts: moments the Storyteller should remember this character\'s ability, with an optional condition and message.',

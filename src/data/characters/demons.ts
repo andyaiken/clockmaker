@@ -1,3 +1,4 @@
+import { AbilityStyle } from '../../enums/ability-style';
 import { AlignmentType } from '../../enums/alignment-type';
 import type { Character } from '../../models/character';
 import { Factory } from '../../logic/factory';
@@ -7,6 +8,7 @@ export const Demons: Character[] = [
 	Factory.createCharacter({
 		id: 'alhadikhia',
 		role: RoleType.Demon,
+		abilityStyle: AbilityStyle.EachNightStar,
 		wakesOtherNights: [
 			Factory.createShowPlayerChoosePlayers({
 				id: 'al_hadikhia_other_1',
@@ -44,6 +46,8 @@ export const Demons: Character[] = [
 	Factory.createCharacter({
 		id: 'fanggu',
 		role: RoleType.Demon,
+		abilityStyle: AbilityStyle.EachNightStar,
+		buffet: { changesAlignment: true },
 		alerts: [
 			Factory.createAlert({
 				id: 'fanggu_outsider',
@@ -91,6 +95,7 @@ export const Demons: Character[] = [
 	Factory.createCharacter({
 		id: 'imp',
 		role: RoleType.Demon,
+		abilityStyle: AbilityStyle.EachNightStar,
 		alerts: [
 			Factory.createAlert({
 				id: 'imp_starpass',
@@ -121,6 +126,7 @@ export const Demons: Character[] = [
 	Factory.createCharacter({
 		id: 'kazali',
 		role: RoleType.Demon,
+		abilityStyle: AbilityStyle.EachNightStar,
 		wakesFirstNight: [
 			Factory.createShowPlayerChoosePlayers({
 				id: 'kazali_first_1',
@@ -174,6 +180,8 @@ export const Demons: Character[] = [
 	Factory.createCharacter({
 		id: 'legion',
 		role: RoleType.Demon,
+		abilityStyle: AbilityStyle.EachNightStar,
+		buffet: { changesAlignment: true },
 		wakesOtherNights: [
 			Factory.createShowPlayerStorytellerAction({
 				id: 'legion_other_1',
@@ -226,6 +234,7 @@ export const Demons: Character[] = [
 	Factory.createCharacter({
 		id: 'leviathan',
 		role: RoleType.Demon,
+		abilityStyle: AbilityStyle.Passive,
 		alerts: [
 			Factory.createAlert({
 				id: 'leviathan_good',
@@ -300,6 +309,7 @@ export const Demons: Character[] = [
 	Factory.createCharacter({
 		id: 'lilmonsta',
 		role: RoleType.Demon,
+		abilityStyle: AbilityStyle.EachNight,
 		wakesFirstNight: [
 			Factory.createShowPlayerStorytellerAction({
 				id: 'lil_monsta_first_1',
@@ -353,6 +363,7 @@ export const Demons: Character[] = [
 	Factory.createCharacter({
 		id: 'lleech',
 		role: RoleType.Demon,
+		abilityStyle: AbilityStyle.EachNightStar,
 		alerts: [
 			Factory.createAlert({
 				id: 'lleech_host',
@@ -411,6 +422,8 @@ export const Demons: Character[] = [
 	Factory.createCharacter({
 		id: 'lordoftyphon',
 		role: RoleType.Demon,
+		abilityStyle: AbilityStyle.EachNightStar,
+		buffet: { changesAlignment: true },
 		wakesOtherNights: [
 			Factory.createShowPlayerChoosePlayers({
 				id: 'lord_of_typhon_other_1',
@@ -458,6 +471,7 @@ export const Demons: Character[] = [
 	Factory.createCharacter({
 		id: 'nodashii',
 		role: RoleType.Demon,
+		abilityStyle: AbilityStyle.EachNightStar,
 		wakesOtherNights: [
 			Factory.createShowPlayerChoosePlayers({
 				id: 'no_dashii_other_1',
@@ -492,6 +506,7 @@ export const Demons: Character[] = [
 	Factory.createCharacter({
 		id: 'ojo',
 		role: RoleType.Demon,
+		abilityStyle: AbilityStyle.EachNightStar,
 		wakesOtherNights: [
 			Factory.createShowPlayerChooseCharacters({
 				id: 'ojo_other_1',
@@ -514,6 +529,7 @@ export const Demons: Character[] = [
 	Factory.createCharacter({
 		id: 'po',
 		role: RoleType.Demon,
+		abilityStyle: AbilityStyle.EachNightStar,
 		wakesOtherNights: [
 			Factory.createShowPlayerChoosePlayers({
 				id: 'po_other_1',
@@ -543,6 +559,7 @@ export const Demons: Character[] = [
 	Factory.createCharacter({
 		id: 'pukka',
 		role: RoleType.Demon,
+		abilityStyle: AbilityStyle.EachNight,
 		wakesFirstNight: [
 			Factory.createShowPlayerChoosePlayers({
 				id: 'pukka_first_1',
@@ -585,6 +602,7 @@ export const Demons: Character[] = [
 	Factory.createCharacter({
 		id: 'riot',
 		role: RoleType.Demon,
+		abilityStyle: AbilityStyle.Passive,
 		modifiers: [
 			Factory.createBagModifier({
 				id: 'riot_mod',
@@ -608,6 +626,7 @@ export const Demons: Character[] = [
 	Factory.createCharacter({
 		id: 'shabaloth',
 		role: RoleType.Demon,
+		abilityStyle: AbilityStyle.EachNightStar,
 		wakesOtherNights: [
 			Factory.createShowPlayerChoosePlayers({
 				id: 'shabaloth_other_1',
@@ -637,6 +656,7 @@ export const Demons: Character[] = [
 	Factory.createCharacter({
 		id: 'vigormortis',
 		role: RoleType.Demon,
+		abilityStyle: AbilityStyle.EachNightStar,
 		alerts: [
 			Factory.createAlert({
 				id: 'vigormortis_minion',
@@ -701,6 +721,7 @@ export const Demons: Character[] = [
 	Factory.createCharacter({
 		id: 'vortox',
 		role: RoleType.Demon,
+		abilityStyle: AbilityStyle.EachNightStar,
 		wakesOtherNights: [
 			Factory.createShowPlayerChoosePlayers({
 				id: 'vortox_other_1',
@@ -734,6 +755,7 @@ export const Demons: Character[] = [
 	Factory.createCharacter({
 		id: 'yaggababble',
 		role: RoleType.Demon,
+		abilityStyle: AbilityStyle.PublicStatement,
 		wakesFirstNight: [
 			Factory.createShowPlayerPrompt({
 				id: 'yaggababble_first_1',
@@ -759,6 +781,7 @@ export const Demons: Character[] = [
 	Factory.createCharacter({
 		id: 'zombuul',
 		role: RoleType.Demon,
+		abilityStyle: AbilityStyle.EachNightStar,
 		alerts: [
 			Factory.createAlert({
 				id: 'zombuul_dies',

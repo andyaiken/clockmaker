@@ -1,5 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 import { ArrowLeftRight, Bell, Diamond, Moon, MoonStar, Plus, Settings2, UserRound, X } from 'lucide-react';
+import { AbilityStyle } from '../../../enums/ability-style';
 import { AlertList } from './alert-list.tsx';
 import { Button } from '../../controls/button';
 import type { Character } from '../../../models/character';
@@ -100,6 +101,15 @@ export const HomebrewCharacterEditor = (props: EditorProps) => {
 						</Field>
 						<Field label='Ability'>
 							<Multiline value={c.ability} placeholder='What the character does' minRows={2} onChange={ability => update({ ...c, ability: ability.slice(0, HomebrewCharacterLogic.abilityLength) })} />
+						</Field>
+						<Field label='Ability style' hint='How the ability is used, shown beside the character and on Sushi Buffet draft cards with Tor'>
+							<PickerButton
+								label={c.abilityStyle ?? 'Not set'}
+								title='Ability style'
+								options={[ { id: '', label: 'Not set' }, ...Object.values(AbilityStyle).map(s => ({ id: s, label: s })) ]}
+								selectedID={c.abilityStyle ?? ''}
+								onChange={id => update(HomebrewEditorLogic.setAbilityStyle(c, id === '' ? null : id as AbilityStyle))}
+							/>
 						</Field>
 						<Field label='Almanac' hint='A web page about the character, linked from the script sheet'>
 							<TextBox value={c.almanac ?? ''} placeholder='https://' maxLength={250} onChange={almanac => update({ ...c, almanac: almanac })} />
