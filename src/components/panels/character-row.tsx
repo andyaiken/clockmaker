@@ -5,6 +5,7 @@ import type { Character } from '../../models/character';
 import { CharacterLogic } from '../../logic/character-logic';
 import { ColourLogic } from '../../logic/colour-logic';
 import { ExternalLinkButton } from '../controls/external-link-button';
+import { ModifierType } from '../../enums/modifier-type';
 
 interface Props {
 	character: Character;
@@ -88,7 +89,9 @@ const styles = stylex.create({
 // One character as a script sheet shows them: monogram, name and full ability
 export const CharacterRow = (props: Props) => {
 	const colour = ColourLogic.roleColour(props.character.role);
-	// Only on rows that aren't buttons themselves, since a link can't go inside a button
+	const setupModifiers = props.character.modifiers
+		.filter(modifier => [ ModifierType.BagModifier, ModifierType.SeatingModifier ].includes(modifier.type))
+		.map(modifier => ({ id: modifier.id, description: modifier.data.text.trim() }));
 	const getAlmanac = () => {
 		const url = props.onClick ? null : CharacterLogic.getAlmanacLink(props.character);
 		return url ?
@@ -105,6 +108,14 @@ export const CharacterRow = (props: Props) => {
 				{props.note ? <span {...stylex.props(styles.ability)}> · {props.note}</span> : null}
 				<br />
 				<span {...stylex.props(styles.ability)}>{props.character.ability}</span>
+				{
+					setupModifiers.map(modifier => (
+						<span key={modifier.id} {...stylex.props(styles.ability)}>
+							<br />
+							[{modifier.description}]
+						</span>
+					))
+				}
 			</span>
 			{
 				props.action ?

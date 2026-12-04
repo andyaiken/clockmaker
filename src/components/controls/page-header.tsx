@@ -7,7 +7,7 @@ import type { ReactNode } from 'react';
 interface Props {
 	title: string;
 	// The way out of the page, always at the far left: Back, or Cancel for a page that throws away what's been done
-	leading: { label: string, icon?: LucideIcon, onClick: () => void };
+	leading?: { label: string, icon?: LucideIcon, onClick: () => void };
 	// Anything that stays in view beside the title, eg a summary of choices so far
 	children?: ReactNode;
 	// The page's own actions, at the far right
@@ -49,7 +49,7 @@ const styles = stylex.create({
 export const PageHeader = (props: Props) => {
 	return (
 		<header {...stylex.props(styles.header)}>
-			<Button type='quiet' icon={props.leading.icon} label={props.leading.label} onClick={props.leading.onClick} />
+			{props.leading ? <Button type='quiet' icon={props.leading.icon} label={props.leading.label} onClick={props.leading.onClick} /> : null}
 			<h1 {...stylex.props(styles.title)}>{props.title}</h1>
 			<div {...stylex.props(styles.middle)}>{props.children}</div>
 			{props.actions ? <div {...stylex.props(styles.actions)}>{props.actions}</div> : null}

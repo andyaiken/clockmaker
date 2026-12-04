@@ -4,10 +4,11 @@ import { MIN_SCREEN_HEIGHT, MIN_SCREEN_WIDTH, useScreenFit } from '../../hooks/u
 import { font, palette, radius, shadow, space } from '../../tokens.stylex';
 import { Button } from '../controls/button';
 import { Callout } from '../controls/callout';
-import { Center } from '../controls/center';
 import { ClockMechanism } from '../panels/clock-mechanism/clock-mechanism';
+import { Divider } from '../controls/divider';
 import type { Game } from '../../models/game';
 import { GameLogic } from '../../logic/game-logic';
+import { PageHeader } from '../controls/page-header';
 import { PhaseLogic } from '../../logic/phase-logic';
 import { PlayerState } from '../../enums/player-state';
 import { SeatRing } from '../panels/seat-ring';
@@ -33,56 +34,47 @@ const styles = stylex.create({
 	landingPage: {
 		height: '100%',
 		width: '100%',
-		overflow: 'hidden',
-		padding: space.huge,
 		display: 'flex',
-		flexDirection: 'row',
-		alignItems: 'center',
-		justifyContent: 'center',
-		gap: '60px',
+		flexDirection: 'column',
+		overflow: 'hidden',
+		padding: `${space.lg} ${space.xl} ${space.xl} ${space.xl}`,
+		gap: space.lg,
 		backgroundColor: palette.background,
 		color: palette.text
 	},
-	side: {
-		display: 'flex',
-		flexDirection: 'column',
-		gap: space.xxxl,
-		width: '400px'
-	},
-	brand: {
-		display: 'flex',
-		alignItems: 'center',
-		justifyContent: 'center',
-		gap: space.lg
-	},
-	title: {
-		fontSize: '50px',
-		fontWeight: '700',
-		letterSpacing: '-0.01em'
-	},
-	actions: {
-		display: 'flex',
-		flexDirection: 'column',
-		gap: space.md
-	},
-	// The less-used ways in, side by side under the main actions
-	secondary: {
+	headerActions: {
 		display: 'flex',
 		justifyContent: 'center',
 		gap: space.sm
 	},
-	// The saved game, with starting another under it
-	gameColumn: {
-		width: 'min(460px, 45vw)',
+	content: {
+		flex: '1 1 0',
+		display: 'flex',
+		flexDirection: 'row',
+		justifyContent: 'space-evenly'
+	},
+	leftColumn: {
+		flex: '0 0 auto',
+		width: 'min(560px, 45vw, 80vh)',
+		aspectRatio: '1 / 1',
+		alignSelf: 'center',
 		display: 'flex',
 		flexDirection: 'column',
-		alignItems: 'stretch',
-		gap: space.lg
+		alignItems: 'center',
+		justifyContent: 'center'
 	},
-	// The saved game, ready to carry on with one tap
-	card: {
+	rightColumn: {
+		flex: '0 0 400px',
+		display: 'flex',
+		flexDirection: 'column',
+		alignItems: 'center',
+		justifyContent: 'center'
+	},
+	savedGame: {
 		appearance: 'none',
 		margin: 0,
+		width: '100%',
+		height: '100%',
 		display: 'flex',
 		flexDirection: 'column',
 		alignItems: 'stretch',
@@ -112,7 +104,10 @@ const styles = stylex.create({
 	},
 	thumbnail: {
 		position: 'relative',
-		width: '100%',
+		flex: '1 1 0',
+		minHeight: 0,
+		maxWidth: '100%',
+		alignSelf: 'center',
 		aspectRatio: '1 / 1',
 		pointerEvents: 'none'
 	},
@@ -134,7 +129,7 @@ const styles = stylex.create({
 	// With no saved game, the clock itself fills the space the game card would take
 	clock: {
 		position: 'relative',
-		width: 'min(560px, 45vw, 80vh)',
+		width: '100%',
 		aspectRatio: '1 / 1',
 		pointerEvents: 'none'
 	},
@@ -174,90 +169,104 @@ export const LandingPage = (props: Props) => {
 	const [ showSettings, setShowSettings ] = useState(false);
 	const screenFit = useScreenFit();
 
+	const getCallouts = () => {
+		const list = [
+			<Callout key='legal' type='information'>
+				<Spacer>
+					<Text>Grimwright is a community-made app and is not affiliated with, endorsed by, or sponsored by The Pandemonium Institute or Blood on the Clocktower.</Text>
+					<Text>Visit the official website: <a href='https://www.bloodontheclocktower.com' target='_blank' rel='noopener noreferrer' {...stylex.props(styles.disclaimerLink)}>bloodontheclocktower.com</a>.</Text>
+				</Spacer>
+				<img src={ccc} style={{ marginTop: '20px', height: '50px' }} />
+			</Callout>
+		];
+
+		switch (screenFit) {
+			case 'portrait':
+				list.push(
+					<Callout key='portrait' type='warning'>Grimwright is laid out for a screen held sideways. Turn it to landscape before you start.</Callout>
+				);
+				break;
+			case 'small':
+				list.push(
+					<Callout key='small' type='warning'>This screen is smaller than Grimwright is designed for ({MIN_SCREEN_WIDTH} × {MIN_SCREEN_HEIGHT} or larger), so some parts of a game may be cramped or cut off.</Callout>
+				);
+				break;
+		}
+
+		return list;
+	};
+
 	return (
 		<div {...stylex.props(styles.landingPage)}>
-			<div {...stylex.props(styles.side)}>
-				<div {...stylex.props(styles.brand)}>
-					<span {...stylex.props(styles.title)}>Grimwright</span>
-				</div>
-				{
-					screenFit === 'portrait' ?
-						<Callout type='warning'>Grimwright is laid out for a screen held sideways. Turn it to landscape before you start.</Callout>
-						:
-						screenFit === 'small' ?
-							<Callout type='warning'>This screen is smaller than Grimwright is designed for ({MIN_SCREEN_WIDTH} × {MIN_SCREEN_HEIGHT} or larger), so some parts of a game may be cramped or cut off.</Callout>
-							: null
+			<PageHeader
+				title='Grimwright'
+				actions={
+					<div {...stylex.props(styles.headerActions)}>
+						<Button type='quiet' icon={BookOpen} label='Scripts & Characters' onClick={() => props.onSetPage('browse')} />
+						<Button type='quiet' icon={Settings} label='Settings' onClick={() => setShowSettings(true)} />
+						<Button type='quiet' icon={CircleHelp} label='Help' onClick={() => props.onSetPage('help')} />
+					</div>
 				}
-				<div {...stylex.props(styles.actions)}>
-					{game === null ? <Button type='primary' icon={Plus} label='New Game' onClick={() => props.onSetPage('setup')} /> : null}
-					<Button icon={BookOpen} label='Scripts & Characters' onClick={() => props.onSetPage('browse')} />
-				</div>
-				<div {...stylex.props(styles.secondary)}>
-					<Button type='quiet' icon={Settings} label='Settings' onClick={() => setShowSettings(true)} />
-					<Button type='quiet' icon={CircleHelp} label='Help' onClick={() => props.onSetPage('help')} />
-				</div>
-				<Callout type='information'>
-					<Spacer>
-						<Text>Grimwright is a community-made app and is not affiliated with, endorsed by, or sponsored by The Pandemonium Institute or Blood on the Clocktower.</Text>
-						<Text>Visit the official website: <a href='https://www.bloodontheclocktower.com' target='_blank' rel='noopener noreferrer' {...stylex.props(styles.disclaimerLink)}>bloodontheclocktower.com</a>.</Text>
-					</Spacer>
-				</Callout>
-				<Center>
-					<img src={ccc} style={{ width: '60%' }} />
-				</Center>
-			</div>
-			{
-				game ?
-					<div {...stylex.props(styles.gameColumn)}>
-						<button
-							type='button'
-							aria-label={`Resume the game: ${PhaseLogic.getLabel(game.phase)}, ${game.script.name}`}
-							{...stylex.props(styles.card)}
-							onClick={() => props.onSetPage('game')}
-						>
-							{/* Names only, so a glance at the home screen gives nothing away */}
-							<div aria-hidden='true' {...stylex.props(styles.thumbnail)}>
-								<SeatRing
-									seats={game.players.map(p => ({
-										id: p.id,
-										name: p.name,
-										character: null,
-										dead: p.state !== PlayerState.Alive,
-										ghostVote: false,
-										reminders: [],
-										badge: null,
-										selected: false,
-										target: false,
-										highlighted: false
-									}))}
-									topSeat={game.topSeat ?? 0}
-									privacy={true}
-									centre={
-										<>
-											<ClockMechanism />
-											<img src={clockRing} alt='' {...stylex.props(styles.ring)} />
-										</>
-									}
-								/>
-							</div>
-							<div {...stylex.props(styles.cardText)}>
-								<div>
-									<div {...stylex.props(styles.phase)}>{PhaseLogic.getLabel(game.phase)}</div>
-									<Text type='dimmed'>{game.script.name} · {GameLogic.getAlivePlayers(game).length} of {game.players.length} alive</Text>
+			/>
+			<div {...stylex.props(styles.content)}>
+				<div {...stylex.props(styles.leftColumn)}>
+					{
+						game ?
+							<button
+								type='button'
+								aria-label={`Resume the game: ${PhaseLogic.getLabel(game.phase)}, ${game.script.name}`}
+								{...stylex.props(styles.savedGame)}
+								onClick={() => props.onSetPage('game')}
+							>
+								<div aria-hidden='true' {...stylex.props(styles.thumbnail)}>
+									<SeatRing
+										seats={game.players.map(p => ({
+											id: p.id,
+											name: p.name,
+											character: null,
+											dead: p.state !== PlayerState.Alive,
+											ghostVote: false,
+											reminders: [],
+											badge: null,
+											selected: false,
+											target: false,
+											highlighted: false
+										}))}
+										topSeat={game.topSeat ?? 0}
+										privacy={true}
+										centre={
+											<>
+												<ClockMechanism />
+												<img src={clockRing} alt='' {...stylex.props(styles.ring)} />
+											</>
+										}
+									/>
 								</div>
-								<span {...stylex.props(styles.resume)}><Play size={18} aria-hidden='true' />Resume</span>
+								<div {...stylex.props(styles.cardText)}>
+									<div>
+										<div {...stylex.props(styles.phase)}>{PhaseLogic.getLabel(game.phase)}</div>
+										<Text type='dimmed'>{game.script.name} · {GameLogic.getAlivePlayers(game).length} of {game.players.length} alive</Text>
+									</div>
+									<span {...stylex.props(styles.resume)}><Play size={18} aria-hidden='true' />Resume</span>
+								</div>
+							</button>
+							:
+							<div aria-hidden='true' {...stylex.props(styles.clock)}>
+								<div {...stylex.props(styles.clockFace)}>
+									<ClockMechanism />
+									<img src={clockRing} alt='' {...stylex.props(styles.ring)} />
+								</div>
 							</div>
-						</button>
-						<Button icon={Plus} label='Start a new game' block={true} onClick={() => props.onSetPage('setup')} />
-					</div>
-					:
-					<div aria-hidden='true' {...stylex.props(styles.clock)}>
-						<div {...stylex.props(styles.clockFace)}>
-							<ClockMechanism />
-							<img src={clockRing} alt='' {...stylex.props(styles.ring)} />
-						</div>
-					</div>
-			}
+					}
+				</div>
+				<div {...stylex.props(styles.rightColumn)}>
+					<Spacer>
+						<Button type={game === null ? 'primary' : 'default'} block={true} icon={Plus} label='Start A New Game' onClick={() => props.onSetPage('setup')} />
+						<Divider />
+						{getCallouts()}
+					</Spacer>
+				</div>
+			</div>
 			{showSettings ? <Sheet title='Settings' onClose={() => setShowSettings(false)}><SettingsPanel /></Sheet> : null}
 		</div>
 	);

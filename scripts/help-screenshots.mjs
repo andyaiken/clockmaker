@@ -134,7 +134,7 @@ const main = async () => {
 		await page.keyboard.press('Escape');
 
 		// Setup: players and script, then the bag
-		await run(() => help.click('New Game'));
+		await run(() => help.click('Start A New Game'));
 		await shot('setup-players');
 		await run(async () => {
 			await help.click('Next: script');

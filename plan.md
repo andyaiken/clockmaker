@@ -12,7 +12,6 @@
 
 # To Do
 
-* Ensure 'thinks they are' modifiers are set at bag-building time
 * Adjust player editing UI
 * Allow small games with full scripts
 

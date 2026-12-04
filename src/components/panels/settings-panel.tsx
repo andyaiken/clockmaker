@@ -6,6 +6,7 @@ import { Mail } from 'lucide-react';
 import { Segmented } from '../controls/segmented';
 import { Text } from '../controls/text';
 import { Toggle } from '../controls/toggle';
+import ccc from '../../assets/ccc.png';
 
 // From package.json, set in vite.config.ts
 const VERSION = import.meta.env.APP_VERSION as string;
@@ -99,6 +100,7 @@ export const SettingsPanel = () => {
 					<Text type='dimmed'><b>Blood on the Clocktower</b> created by <b>The Pandemonium Institute</b></Text>
 					<ExternalLinkButton url='https://www.bloodontheclocktower.com' />
 				</div>
+				<img src={ccc} style={{ margin: '0 auto', width: '50%' }} />
 			</footer>
 		</div>
 	);

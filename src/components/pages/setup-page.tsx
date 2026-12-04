@@ -63,8 +63,6 @@ const styles = stylex.create({
 		color: palette.text
 	},
 	summary: {
-		flex: '1 1 auto',
-		minWidth: 0,
 		display: 'flex',
 		alignItems: 'center',
 		flexWrap: 'wrap',
@@ -114,6 +112,13 @@ const styles = stylex.create({
 		display: 'flex',
 		flexDirection: 'column',
 		gap: space.lg
+	},
+	playerCount: {
+		display: 'flex',
+		flexDirection: 'row',
+		alignItems: 'center',
+		justifyContent: 'space-between',
+		gap: '10px'
 	},
 	columns: {
 		height: '100%',
@@ -295,10 +300,10 @@ export const SetupPage = (props: Props) => {
 					:
 					<>
 						<Text type='h2'>How many players?</Text>
-						<Spacer orientation='horizontal'>
+						<div {...stylex.props(styles.playerCount)}>
 							<Stepper label='Players' value={players} min={5} max={15} onChange={onSelectPlayers} />
 							{getSummary()}
-						</Spacer>
+						</div>
 						<Text type='dimmed'>You name the players and seat them once the game starts, so names can go round the table as people sit down.</Text>
 						<div>
 							<Button type='primary' icon={ChevronRight} label='Next: script' onClick={() => setStep('script')} />
