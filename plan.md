@@ -13,7 +13,6 @@
 # To Do
 
 * Ensure 'thinks they are' modifiers are set at bag-building time
-* Add Laissez un Faire script
 * Adjust player editing UI
 * Allow small games with full scripts
 

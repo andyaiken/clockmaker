@@ -118,7 +118,7 @@ export class OfficialDataLogic {
 				id: r.id as string,
 				name: r.name as string,
 				edition: typeof r.edition === 'string' ? r.edition : '',
-				ability: r.ability as string
+				ability: (r.ability as string).replace(/\s*\[[^\]]*\]\s*$/, '')
 			}));
 		const jinxes = (Array.isArray(data.jinxes) ? data.jinxes : [])
 			.filter(isObject)

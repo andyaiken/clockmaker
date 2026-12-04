@@ -1,5 +1,7 @@
 import type { Character } from '../models/character';
 import { CharacterLogic } from './character-logic';
+import { DescriptionLogic } from './description-logic';
+import { ModifierType } from '../enums/modifier-type';
 import type { PDFColour } from '../utils/pdf-writer';
 import { PDFWriter } from '../utils/pdf-writer';
 import { RoleType } from '../enums/role-type';
@@ -98,7 +100,24 @@ export class ScriptPDFLogic {
 		};
 
 		const measureCharacter = (c: Character) => {
-			const lines = pdf.wrap(c.ability, 'regular', abilitySize, columnWidth - textX);
+			const textWidth = columnWidth - textX;
+			const lines = pdf.wrap(c.ability, 'regular', abilitySize, textWidth);
+			const modifierLines = c.modifiers.flatMap(modifier => {
+				if (modifier.type === ModifierType.BagModifier) {
+					const description = modifier.data.text.trim() || (modifier.data.adjustments.length > 0
+						? modifier.data.adjustments.map(DescriptionLogic.describeAdjustment).join('; ')
+						: 'The Storyteller adjusts the bag by hand');
+					return pdf.wrap(`Bag: ${description}`, 'regular', abilitySize, textWidth);
+				}
+				if (modifier.type === ModifierType.SeatingModifier) {
+					const description = modifier.data.text.trim() || (modifier.data.requirements.length > 0
+						? modifier.data.requirements.map(DescriptionLogic.describeRequirement).join('; ')
+						: 'The Storyteller arranges the seats by hand');
+					return pdf.wrap(`Seating: ${description}`, 'regular', abilitySize, textWidth);
+				}
+				return [];
+			});
+			lines.push(...modifierLines);
 			return { lines: lines, height: Math.max(discR * 2, nameSize + 3 + (lines.length * leading)) };
 		};
 

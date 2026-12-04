@@ -27,7 +27,7 @@ export default defineConfig(({ command }) => ({
 			injectRegister: 'auto',
 			manifest: false,
 			workbox: {
-				// Includes the Help page's screenshots and the third-party scripts, so both work offline too
+				// Includes the Help page's screenshots so they work offline too
 				globPatterns: [ '**/*.{js,css,html,svg,png,jpg,webmanifest,json}' ]
 			}
 		})

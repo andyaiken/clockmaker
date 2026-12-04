@@ -41,10 +41,10 @@ export const OfficialDataGate = (props: Props) => {
 
 	useEffect(() => {
 		let current = true;
-		Promise.all([
-			OfficialDataLogic.refresh(),
-			ThirdPartyDataLogic.refresh().catch(() => undefined)
-		])
+		ThirdPartyDataLogic.refresh().catch(error => {
+			console.warn('Could not refresh third-party scripts.', error);
+		});
+		OfficialDataLogic.refresh()
 			.then(() => {
 				if (current) {
 					setState('ready');

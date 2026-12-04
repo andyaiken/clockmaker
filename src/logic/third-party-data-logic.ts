@@ -1,22 +1,13 @@
+import { CharacterLogic } from './character-logic';
 import { Factory } from './factory';
 import type { Script } from '../models/script';
 import { ScriptSource } from '../enums/script-source';
 import { ScriptType } from '../enums/script-type';
+import { ThirdPartyScripts } from '../data/third-party-scripts';
 
-// The third-party scripts the app offers. They're held as data rather than in the app's code, so a new script
-// (or a new version of one) reaches the iPad without a new build: the copy on GitHub is read first, and the copy
-// that ships with the app is the fallback, which is also what it uses offline.
-// 'npm run update:scripts' refreshes them from the script database at botcscripts.com.
-const sources = [
-	'https://raw.githubusercontent.com/andyaiken/grimwright/main/public/scripts.json',
-	`${import.meta.env.BASE_URL}scripts.json`
-];
-
-// The last scripts fetched, so the app opens offline (and without waiting) once it has been fetched once
+const api = 'https://www.botcscripts.com/api/';
 const cacheKey = 'grimwright-third-party-scripts';
 
-// An entry in scripts.json. 'databaseID' and 'version' say where the characters came from, for update:scripts;
-// the app itself doesn't use them.
 interface ScriptEntry {
 	id: string;
 	name: string;
@@ -27,20 +18,24 @@ interface ScriptEntry {
 	characterIDs: string[];
 }
 
-// Filled in by hydrate(), and kept as the same array so anything holding it sees the update
 const thirdPartyScripts: Script[] = [];
+const listeners = new Set<() => void>();
+let revision = 0;
+let pending: Promise<void> | null = null;
 
 const isObject = (value: unknown): value is Record<string, unknown> => (typeof value === 'object') && (value !== null);
-
 const isStringList = (value: unknown): value is string[] => Array.isArray(value) && value.every(v => typeof v === 'string');
 
 export class ThirdPartyDataLogic {
-	// The third-party scripts; empty until they have been loaded
-	static getScripts = (): Script[] => {
-		return thirdPartyScripts;
+	static getScripts = (): Script[] => thirdPartyScripts;
+
+	static subscribe = (listener: () => void): (() => void) => {
+		listeners.add(listener);
+		return () => { listeners.delete(listener); };
 	};
 
-	// Fills in the scripts from the cached copy, if there is one. Returns whether there was.
+	static getRevision = (): number => revision;
+
 	static loadCached = (): boolean => {
 		try {
 			const stored = window.localStorage.getItem(cacheKey);
@@ -49,44 +44,105 @@ export class ThirdPartyDataLogic {
 				ThirdPartyDataLogic.hydrate(entries);
 				return true;
 			}
-		} catch {
-			// A missing or damaged cache just means fetching it again
+			if (stored) {
+				console.warn('The cached third-party scripts are invalid.');
+			}
+		} catch (error) {
+			console.warn('Could not load cached third-party scripts.', error);
 		}
 		return false;
 	};
 
-	// Fetches the latest scripts, caches them and fills them in. Throws if they can't be fetched.
-	static refresh = async (): Promise<void> => {
-		const entries = await ThirdPartyDataLogic.fetchData();
+	// Failed individual requests retain their cached scripts; a failed refresh never overwrites the cache.
+	static refresh = (): Promise<void> => {
+		if (!pending) {
+			pending = ThirdPartyDataLogic.refreshData().finally(() => { pending = null; });
+		}
+		return pending;
+	};
+
+	static refreshData = async (): Promise<void> => {
+		const results = await Promise.allSettled(ThirdPartyScripts.map(ThirdPartyDataLogic.fetchScript));
+		const cached = new Map(thirdPartyScripts.map(script => [ script.id, script ]));
+		const entries: ScriptEntry[] = [];
+		let fetched = 0;
+
+		results.forEach((result, index) => {
+			if (result.status === 'fulfilled') {
+				entries.push(result.value);
+				fetched++;
+			} else {
+				const item = ThirdPartyScripts[ index ];
+				console.warn(`Could not refresh ${item.name}.`, result.reason);
+				const previous = cached.get(item.id);
+				if (previous) {
+					entries.push(previous);
+				}
+			}
+		});
+		if (fetched === 0) {
+			throw new Error('The third-party scripts could not be fetched.');
+		}
+
 		try {
 			window.localStorage.setItem(cacheKey, JSON.stringify({ scripts: entries }));
-		} catch {
-			// Not being able to cache them only means fetching them again next time
+		} catch (error) {
+			console.warn('Could not cache third-party scripts.', error);
 		}
 		ThirdPartyDataLogic.hydrate(entries);
 	};
 
-	static fetchData = async (): Promise<ScriptEntry[]> => {
-		let error: unknown = null;
-		for (const source of sources) {
-			try {
-				const response = await fetch(source, { cache: 'no-cache' });
-				if (!response.ok) {
-					throw new Error(`${source}: ${response.status}`);
+	static fetchScript = async (item: typeof ThirdPartyScripts[number]): Promise<ScriptEntry> => {
+		const get = async (url: string): Promise<unknown> => {
+			const response = await fetch(url, { cache: 'no-cache' });
+			if (!response.ok) {
+				throw new Error(`${url}: ${response.status}`);
+			}
+			return response.json() as Promise<unknown>;
+		};
+		const entry = await get(`${api}script_ids/${item.databaseID}/?format=json`);
+		if (!isObject(entry) || (typeof entry.latest_version !== 'string') || !entry.latest_version.startsWith(`${api}scripts/`)) {
+			throw new Error(`No valid latest version for script ${item.databaseID}.`);
+		}
+		const version = await get(entry.latest_version);
+		if (!isObject(version) || !Array.isArray(version.content) || ![ 'Full', 'Teensyville' ].includes(String(version.script_type))) {
+			throw new Error(`Invalid latest version for script ${item.databaseID}.`);
+		}
+		const ids: string[] = [];
+		for (const character of version.content) {
+			const id = typeof character === 'string' ? character : isObject(character) && typeof character.id === 'string' ? character.id : null;
+			if (id === null) {
+				throw new Error(`Invalid character in script ${item.databaseID}.`);
+			}
+			if (id !== '_meta') {
+				const normalized = id.toLowerCase().replace(/[^a-z0-9]/g, '');
+				if (!normalized) {
+					throw new Error(`Invalid character ID in script ${item.databaseID}.`);
 				}
-				const entries = ThirdPartyDataLogic.parse(await response.json() as unknown);
-				if (entries) {
-					return entries;
+				if (!ids.includes(normalized)) {
+					ids.push(normalized);
 				}
-				error = new Error(`${source} didn't return any scripts`);
-			} catch (e) {
-				error = e;
 			}
 		}
-		throw error instanceof Error ? error : new Error('The third-party scripts couldn\'t be fetched');
+		if (ids.length === 0) {
+			throw new Error(`No characters in script ${item.databaseID}.`);
+		}
+		const known = CharacterLogic.getOfficialCharacters().map(character => character.id);
+		const missing = ids.filter(id => !known.includes(id));
+		if (missing.length > 0) {
+			console.warn(`${item.name} includes unknown characters: ${missing.join(', ')}.`);
+		}
+		ids.sort((a, b) => (known.indexOf(a) === -1 ? known.length : known.indexOf(a)) - (known.indexOf(b) === -1 ? known.length : known.indexOf(b)));
+		return {
+			id: item.id,
+			name: item.name,
+			author: item.author,
+			type: version.script_type === 'Teensyville' ? ScriptType.Teensy : ScriptType.RavenswoodBluff,
+			characterIDs: ids
+		};
 	};
 
-	// Keeps only well-formed entries; null if there are no scripts at all
+	// Accepts the previous cache format as well as newly fetched entries.
 	static parse = (data: unknown): ScriptEntry[] | null => {
 		if (!isObject(data) || !Array.isArray(data.scripts)) {
 			return null;
@@ -104,12 +160,10 @@ export class ThirdPartyDataLogic {
 				rules: isStringList(s.rules) ? s.rules : [],
 				characterIDs: s.characterIDs as string[]
 			}))
-			// Two scripts with the same ID would be the same script to the rest of the app
 			.filter((s, n, all) => all.findIndex(x => x.id === s.id) === n);
 		return entries.length > 0 ? entries : null;
 	};
 
-	// Replaces the shared third-party scripts in place
 	static hydrate = (entries: ScriptEntry[]) => {
 		const scripts = entries.map(e => Factory.createScript({
 			id: e.id,
@@ -119,10 +173,10 @@ export class ThirdPartyDataLogic {
 			author: e.author,
 			almanac: e.almanac,
 			rules: e.rules,
-			// An ID the app doesn't know is left out when the script's characters are looked up, so the script is
-			// short a character rather than broken; update:scripts reports them
 			characterIDs: e.characterIDs
 		}));
 		thirdPartyScripts.splice(0, thirdPartyScripts.length, ...scripts);
+		revision++;
+		listeners.forEach(listener => listener());
 	};
 }

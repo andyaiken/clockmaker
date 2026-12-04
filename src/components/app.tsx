@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 import { type Appearance, SettingsContext } from '../context/settings-context';
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useState, useSyncExternalStore } from 'react';
 import { type Settings, defaultSettings } from '../models/settings';
 import { darkTheme, lightTheme } from '../themes';
 import { palette, space } from '../tokens.stylex';
@@ -15,6 +15,7 @@ import type { Script } from '../models/script';
 import { ScriptLogic } from '../logic/script-logic';
 import { SetupLogic } from '../logic/setup-logic';
 import { SetupPage } from './pages/setup-page';
+import { ThirdPartyDataLogic } from '../logic/third-party-data-logic';
 import { Toast } from './controls/toast';
 import { usePersistentState } from '../hooks/use-persistent-state';
 import { useUndoable } from '../hooks/use-undoable';
@@ -36,6 +37,7 @@ const styles = stylex.create({
 });
 
 export const App = () => {
+	useSyncExternalStore(ThirdPartyDataLogic.subscribe, ThirdPartyDataLogic.getRevision);
 	const [ page, setPage ] = useState<string>('landing');
 	// Where Help goes back to
 	const [ helpReturn, setHelpReturn ] = useState<string>('landing');
