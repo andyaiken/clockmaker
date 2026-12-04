@@ -465,6 +465,18 @@ const main = async () => {
 		await page.mouse.down();
 		await page.waitForTimeout(1100);
 		await page.mouse.up();
+		// After the game: finish it, look at the first night with the Fortune Teller's players picked out, then pick it up again
+		await run(async () => {
+			await help.click('More');
+			await help.click('Finish Game');
+			await help.click('Finish the game');
+			await help.radio('Good');
+			await help.radio('N1');
+			[ ...document.querySelectorAll('button[aria-pressed]') ].find(b => b.innerText.includes('(Fortune Teller):'))?.click();
+			await help.wait(200);
+		});
+		await shot('postgame');
+		await run(() => help.click('Back to Day 1'));
 		await run(() => help.click('Home (the game is saved)'));
 		await shot('home');
 

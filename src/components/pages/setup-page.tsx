@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
-import { type BagChoices, SetupLogic } from '../../logic/setup-logic';
+import { type BagChoices, type ReRackInfo, SetupLogic } from '../../logic/setup-logic';
 import { ChevronLeft, ChevronRight, Dices, type LucideIcon, Play, ScrollText, ShoppingBag, Users } from 'lucide-react';
 import { NightRail, type RailItem } from '../panels/game/sidebars/night-sidebar/night-rail';
 import { font, palette, radius, space } from '../../tokens.stylex';
@@ -20,6 +20,7 @@ import { ListPicker } from '../controls/list-picker';
 import { ListPickerLabel } from '../controls/list-picker-label';
 import { ModifierPanel } from '../panels/modifier/modifier-panel';
 import { PageHeader } from '../controls/page-header';
+import type { RoleCountChanges } from '../../models/game';
 import { RoleType } from '../../enums/role-type';
 import { RuleListPanel } from '../panels/script/rule-list-panel';
 import type { Script } from '../../models/script';
@@ -29,12 +30,13 @@ import { Segmented } from '../controls/segmented';
 import { Spacer } from '../controls/spacer';
 import { Stepper } from '../controls/stepper';
 import { Text } from '../controls/text';
+import { Toggle } from '../controls/toggle';
 import { Utility } from '../../utils/utility';
 
 interface Props {
-	setupInfo: { playerNames: string[], scriptID: string, otherCharacterIDs: string[] } | null;
+	setupInfo: ReRackInfo | null;
 	scripts: Script[];
-	onStart: (players: number, script: Script, bagIDs: string[], bluffIDs: string[], otherCharacterIDs: string[], bagChoices: BagChoices) => void;
+	onStart: (players: number, script: Script, bagIDs: string[], bluffIDs: string[], otherCharacterIDs: string[], bagChoices: BagChoices, roleCountChanges: RoleCountChanges) => void;
 	onCancel: () => void;
 	// Starting replaces the saved game, so it asks first
 	replacesGame: boolean;
@@ -49,6 +51,8 @@ const steps: { id: Step, title: string, icon: LucideIcon }[] = [
 ];
 
 const bagRoles = [ RoleType.Townsfolk, RoleType.Outsider, RoleType.Minion, RoleType.Demon ];
+// The roles whose counts the Storyteller can change; Townsfolk make up the rest
+const adjustableRoles = [ RoleType.Outsider, RoleType.Minion, RoleType.Demon ];
 
 const styles = stylex.create({
 	setupPage: {
@@ -148,6 +152,13 @@ const styles = stylex.create({
 		gap: space.sm,
 		padding: `0 ${space.md} ${space.sm} calc(40px + ${space.md} + ${space.md})`
 	},
+	countRow: {
+		display: 'flex',
+		alignItems: 'center',
+		justifyContent: 'space-between',
+		gap: space.md,
+		padding: `0 ${space.md}`
+	},
 	groupHeading: {
 		display: 'flex',
 		alignItems: 'center',
@@ -177,12 +188,20 @@ export const SetupPage = (props: Props) => {
 	// Re-racking keeps the players and script, so it starts on the bag
 	const [ step, setStep ] = useState<Step>(initialScript ? 'bag' : 'players');
 	const [ pot, setPot ] = useState<'bag' | 'bluffs'>('bag');
+	// A small game can use a full script too, but only if the Storyteller asks; not saved between setups
+	const [ showFullScripts, setShowFullScripts ] = useState(false);
+	const allowFullScripts = showFullScripts && SetupLogic.canOfferFullScripts(players);
+	// Changing the usual character type counts has to be turned on first, so it's always deliberate; a re-rack keeps any changes
+	const [ roleCountChanges, setRoleCountChanges ] = useState<RoleCountChanges>(setupInfo?.roleCountChanges ?? {});
+	const [ adjustCounts, setAdjustCounts ] = useState(SetupLogic.hasRoleCountChanges(setupInfo?.roleCountChanges));
 
 	// While re-racking with the script found, the player count and script are fixed
 	const fixed = (setupInfo !== null) && (initialScript !== null);
 	const bagCharacters = bagIDs.map(CharacterLogic.getCharacter);
 	const others = otherIDs.map(CharacterLogic.getCharacter);
-	const counts = GameLogic.getRoleCounts(players, bagCharacters, others);
+	const counts = GameLogic.getRoleCounts(players, bagCharacters, others, roleCountChanges);
+	// The counts without the Storyteller's changes, to show what they would usually be
+	const usualCounts = GameLogic.getRoleCounts(players, bagCharacters, others).counts;
 	// Most characters go in once; some can go in more than once, eg the Village Idiot, Legion, or anything the Pope allows
 	const getMaxCopies = (c: Character) => SetupLogic.getMaxCopies(players, c, bagCharacters, others);
 	const scriptCharacters = useMemo(() => script ? ScriptLogic.getCharacters(script) : [], [ script ]);
@@ -191,9 +210,35 @@ export const SetupPage = (props: Props) => {
 	const bluffCount = SetupLogic.getBluffCount(players);
 	const addTo = bluffCount > 0 ? pot : 'bag';
 
+	// Hiding the full scripts drops one that was chosen, as it can no longer be seen
+	const onShowFullScripts = (value: boolean) => {
+		setShowFullScripts(value);
+		if (!value && (script !== null) && !SetupLogic.isScriptSuitable(script, players)) {
+			setScript(null);
+			setBagIDs([]);
+			setBagChoices([]);
+			setBluffIDs([]);
+		}
+	};
+
+	// Turning it off goes back to the usual counts
+	const onAdjustCounts = (value: boolean) => {
+		setAdjustCounts(value);
+		if (!value) {
+			setRoleCountChanges({});
+		}
+	};
+
+	// Sets a role's count by changing how far it is from the usual count
+	const onChangeCount = (role: RoleType, value: number) => {
+		setRoleCountChanges(changes => ({ ...changes, [ role ]: (changes[ role ] ?? 0) + value - counts.counts[ role ] }));
+	};
+
 	const onSelectPlayers = (value: number) => {
 		setPlayers(value);
-		if ((script !== null) && !SetupLogic.isScriptSuitable(script, value)) {
+		// The changes were made for the old player count
+		setRoleCountChanges({});
+		if ((script !== null) && !SetupLogic.isScriptSuitable(script, value, showFullScripts)) {
 			setScript(null);
 			setBagIDs([]);
 			setBagChoices([]);
@@ -222,7 +267,7 @@ export const SetupPage = (props: Props) => {
 			return SetupLogic.bluffRoles.includes(c.role) && (bluffIDs.length < bluffCount) && !bagIDs.includes(c.id);
 		}
 		const ids = [ ...bagIDs, c.id ];
-		const after = GameLogic.getRoleCounts(players, ids.map(CharacterLogic.getCharacter), others).counts;
+		const after = GameLogic.getRoleCounts(players, ids.map(CharacterLogic.getCharacter), others, roleCountChanges).counts;
 		return (ids.length <= players) && bagRoles.every(r => SetupLogic.getBagCharacters(scriptCharacters, ids, r).length <= Math.max(after[ r ], SetupLogic.getBagCharacters(scriptCharacters, bagIDs, r).length));
 	};
 
@@ -314,7 +359,24 @@ export const SetupPage = (props: Props) => {
 	);
 
 	const [ search, setSearch ] = useState('');
-	const scriptGroups = ScriptLogic.getGroups(SetupLogic.getScriptsForPlayers(props.scripts, players).filter(s => ScriptLogic.matchesSearch(s, search)));
+	const searched = props.scripts.filter(s => ScriptLogic.matchesSearch(s, search));
+	const scriptGroups = ScriptLogic.getGroups(SetupLogic.getScriptsForPlayers(searched, players));
+	// Full scripts come after the Teensyville ones, so the usual choice stays first
+	const fullScriptGroups = allowFullScripts
+		? ScriptLogic.getGroups(SetupLogic.getScriptsForPlayers(searched, players, true).filter(s => !SetupLogic.isScriptSuitable(s, players)))
+		: [];
+
+	const getScriptGroups = (groups: { label: string, scripts: Script[] }[], prefix: string) => groups.map(g => (
+		<section key={`${prefix}-${g.label}`} {...stylex.props(styles.scriptGroup)}>
+			<Text type='label'>{g.label}</Text>
+			<ListPicker
+				layout='grid'
+				options={g.scripts.map(s => ({ id: s.id, label: <ListPickerLabel title={s.name || 'Unnamed script'} subtitle={ScriptLogic.getSummary(s)} /> }))}
+				selectedID={script ? script.id : null}
+				onChange={onSelectScript}
+			/>
+		</section>
+	));
 
 	const getScriptStep = () => (
 		<div {...stylex.props(styles.centred)}>
@@ -325,20 +387,29 @@ export const SetupPage = (props: Props) => {
 					<>
 						<Text type='h2'>Which script?</Text>
 						<SearchBox value={search} label='Search scripts' placeholder='Search scripts' onChange={setSearch} />
-						{scriptGroups.length === 0 ? <Text type='dimmed'>No scripts match “{search.trim()}”</Text> : null}
 						{
-							scriptGroups.map(g => (
-								<section key={g.label} {...stylex.props(styles.scriptGroup)}>
-									<Text type='label'>{g.label}</Text>
-									<ListPicker
-										layout='grid'
-										options={g.scripts.map(s => ({ id: s.id, label: <ListPickerLabel title={s.name || 'Unnamed script'} subtitle={ScriptLogic.getSummary(s)} /> }))}
-										selectedID={script ? script.id : null}
-										onChange={onSelectScript}
-									/>
-								</section>
-							))
+							(scriptGroups.length === 0) && (fullScriptGroups.length === 0) ?
+								<Text type='dimmed'>
+									{
+										search.trim()
+											? `No scripts match “${search.trim()}”`
+											: SetupLogic.canOfferFullScripts(players) ? 'There are no scripts for 5 or 6 players yet.' : 'There are no scripts for this many players yet.'
+									}
+								</Text>
+								: null
 						}
+						{getScriptGroups(scriptGroups, 'suited')}
+						{
+							SetupLogic.canOfferFullScripts(players) ?
+								<Toggle
+									label='Show full scripts'
+									description='Scripts written for 7 or more players can be used in a smaller game too'
+									checked={showFullScripts}
+									onChange={onShowFullScripts}
+								/>
+								: null
+						}
+						{getScriptGroups(fullScriptGroups, 'full')}
 						<div>
 							<Button type='quiet' icon={ChevronLeft} label='Back: players' onClick={() => setStep('players')} />
 						</div>
@@ -400,7 +471,7 @@ export const SetupPage = (props: Props) => {
 							label='Fill the rest randomly'
 							disabled={(bagIDs.length >= players) && (bluffIDs.length >= bluffCount)}
 							onClick={() => {
-								const filled = SetupLogic.fillBag(players, scriptCharacters, bagIDs, bluffIDs, others, bagChoices);
+								const filled = SetupLogic.fillBag(players, scriptCharacters, bagIDs, bluffIDs, others, bagChoices, roleCountChanges);
 								setBagIDs(filled.bagIDs);
 								setBluffIDs(filled.bluffIDs);
 							}}
@@ -414,9 +485,21 @@ export const SetupPage = (props: Props) => {
 							...SetupLogic.getSelectedCharacters(CharacterLogic.getFabledAndLoric(), otherIDs)
 						]}
 					/>
+					<Toggle label='Adjust the counts' description='Change how many of each character type the bag needs' checked={adjustCounts} onChange={onAdjustCounts} />
+					{
+						adjustCounts ?
+							adjustableRoles.map(r => (
+								<div key={r} {...stylex.props(styles.countRow)}>
+									<Text type='label'>{CharacterLogic.getPlural(r)}</Text>
+									<Stepper label={CharacterLogic.getPlural(r)} value={counts.counts[ r ]} min={0} max={counts.counts[ r ] + counts.counts[ RoleType.Townsfolk ]} onChange={value => onChangeCount(r, value)} />
+								</div>
+							))
+							: null
+					}
 					{
 						bagRoles.map(r => {
 							const count = counts.counts[ r ];
+							const usual = usualCounts[ r ] !== count ? ` (usually ${usualCounts[ r ]})` : '';
 							const list = bagCharacters.map((character, index) => ({ character, index })).filter(item => item.character.role === r);
 							if ((count === 0) && (list.length === 0)) {
 								return null;
@@ -425,7 +508,7 @@ export const SetupPage = (props: Props) => {
 							return (
 								<section key={r} {...stylex.props(styles.group)}>
 									<div {...stylex.props(styles.groupHeading)}>
-										<Text type='label' error={over}>{CharacterLogic.getPlural(r)}: {list.length} of {count}</Text>
+										<Text type='label' error={over}>{CharacterLogic.getPlural(r)}: {list.length} of {count}{usual}</Text>
 										{getDots(list.length, count, r)}
 									</div>
 									{list.map(({ character, index }) => (
@@ -488,7 +571,7 @@ export const SetupPage = (props: Props) => {
 
 	const canStart = (script !== null) && (bagIDs.length === players)
 		&& SetupLogic.areBagChoicesComplete(scriptCharacters, bagCharacters, otherIDs, bagChoices);
-	const start = () => props.onStart(players, script!, bagIDs, bluffIDs, otherIDs, bagChoices);
+	const start = () => props.onStart(players, script!, bagIDs, bluffIDs, otherIDs, bagChoices, roleCountChanges);
 
 	// The rail shows each step's choice so far, ticking it off once it's made
 	const done: Record<Step, boolean> = {

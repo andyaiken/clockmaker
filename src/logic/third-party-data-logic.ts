@@ -7,6 +7,8 @@ import { ThirdPartyScripts } from '../data/third-party-scripts';
 
 const api = 'https://www.botcscripts.com/api/';
 const cacheKey = 'grimwright-third-party-scripts';
+// The longest a custom rule can be (the same as ScriptLogic.ruleLength, which can't be imported here without a cycle)
+const ruleLength = 500;
 
 interface ScriptEntry {
 	id: string;
@@ -108,6 +110,12 @@ export class ThirdPartyDataLogic {
 		if (!isObject(version) || !Array.isArray(version.content) || ![ 'Full', 'Teensyville' ].includes(String(version.script_type))) {
 			throw new Error(`Invalid latest version for script ${item.databaseID}.`);
 		}
+		// The _meta entry carries the script's custom (Bootlegger) rules and almanac link, as in an imported script
+		const meta = version.content.find(c => isObject(c) && (c.id === '_meta')) as Record<string, unknown> | undefined;
+		const rules = isStringList(meta?.bootlegger)
+			? meta.bootlegger.map(r => r.trim().slice(0, ruleLength)).filter(r => r.length > 0)
+			: [];
+		const almanac = typeof meta?.almanac === 'string' ? meta.almanac.trim().slice(0, 250) : '';
 		const ids: string[] = [];
 		for (const character of version.content) {
 			const id = typeof character === 'string' ? character : isObject(character) && typeof character.id === 'string' ? character.id : null;
@@ -138,6 +146,8 @@ export class ThirdPartyDataLogic {
 			name: item.name,
 			author: item.author,
 			type: version.script_type === 'Teensyville' ? ScriptType.Teensy : ScriptType.RavenswoodBluff,
+			almanac: almanac,
+			rules: rules,
 			characterIDs: ids
 		};
 	};

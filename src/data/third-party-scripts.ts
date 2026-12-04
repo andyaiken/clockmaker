@@ -10,5 +10,6 @@ export const ThirdPartyScripts = [
 	{ id: 'ec', databaseID: 42, name: 'Extension Cord', author: 'Viva La Sam' },
 	{ id: 'hs', databaseID: 69, name: 'Hide and Seek', author: 'Narninian & Zaba' },
 	{ id: 'le', databaseID: 312, name: 'Lunar Eclipse', author: 'Ekin' },
-	{ id: 'cot', databaseID: 13273, name: 'Clocktower of Theseus', author: 'Andy Aiken' }
+	{ id: 'cot', databaseID: 13273, name: 'Clocktower of Theseus', author: 'Andy Aiken' },
+	{ id: 'onuc', databaseID: 1254, name: 'One Night Ultimate Carl', author: 'Ken Cheng' }
 ];

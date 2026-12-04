@@ -20,6 +20,8 @@ export class PhaseLogic {
 			case PhaseType.Night:
 			case PhaseType.Day:
 				return `${phase.type} ${phase.number}`;
+			case PhaseType.Finished:
+				return 'Game over';
 			default:
 				return phase.type;
 		}

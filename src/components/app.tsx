@@ -1,6 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 import { type Appearance, SettingsContext } from '../context/settings-context';
-import { type BagChoices, SetupLogic } from '../logic/setup-logic';
+import { type BagChoices, type ReRackInfo, SetupLogic } from '../logic/setup-logic';
+import type { Game, RoleCountChanges } from '../models/game';
 import { type ReactNode, useEffect, useState, useSyncExternalStore } from 'react';
 import { type Settings, defaultSettings } from '../models/settings';
 import { darkTheme, lightTheme } from '../themes';
@@ -8,7 +9,6 @@ import { palette, space } from '../tokens.stylex';
 import { BrowsePage } from './pages/browse-page';
 import type { Character } from '../models/character';
 import { CharacterLogic } from '../logic/character-logic';
-import type { Game } from '../models/game';
 import { GamePage } from './pages/game-page';
 import { HelpPage } from './pages/help-page';
 import { LandingPage } from './pages/landing-page';
@@ -45,7 +45,7 @@ export const App = () => {
 		setHelpReturn(page);
 		setPage('help');
 	};
-	const [ setupInfo, setSetupInfo ] = useState<{ playerNames: string[], scriptID: string, otherCharacterIDs: string[] } | null>(null);
+	const [ setupInfo, setSetupInfo ] = useState<ReRackInfo | null>(null);
 	const [ game, setGame ] = usePersistentState<Game | null>('grimwright-game', null);
 	const [ homebrew, setHomebrew ] = usePersistentState<Script[]>('grimwright-scripts', []);
 	const [ homebrewCharacters, setHomebrewCharacters ] = usePersistentState<Character[]>('grimwright-characters', []);
@@ -92,8 +92,8 @@ export const App = () => {
 		document.documentElement.style.colorScheme = appearance === 'auto' ? 'light dark' : appearance;
 	}, [ appearance ]);
 
-	const onStart = (players: number, script: Script, bagIDs: string[], bluffIDs: string[], otherCharacterIDs: string[], bagChoices: BagChoices) => {
-		history.change(SetupLogic.createGame({ players, script, bagIDs, bluffIDs, otherCharacterIDs, bagChoices, playerNames: setupInfo?.playerNames ?? null }));
+	const onStart = (players: number, script: Script, bagIDs: string[], bluffIDs: string[], otherCharacterIDs: string[], bagChoices: BagChoices, roleCountChanges: RoleCountChanges) => {
+		history.change(SetupLogic.createGame({ players, script, bagIDs, bluffIDs, otherCharacterIDs, bagChoices, roleCountChanges, playerNames: setupInfo?.playerNames ?? null }));
 		setSetupInfo(null);
 		setPage('game');
 	};

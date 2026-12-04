@@ -567,7 +567,7 @@ export class Factory {
 		return {
 			number: data.number,
 			nominations: [],
-			executedPlayerID: null,
+			executedPlayerIDs: [],
 			exiledPlayerIDs: []
 		};
 	};

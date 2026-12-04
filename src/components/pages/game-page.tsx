@@ -9,6 +9,7 @@ import { BluffsSidebar } from '../panels/game/sidebars/bluffs-sidebar';
 import { Button } from '../controls/button';
 import type { DayAction } from '../../models/day-action';
 import type { DayTimer } from '../../hooks/use-day-timer';
+import { DebriefLogic } from '../../logic/debrief-logic';
 import { FabledLoricSidebar } from '../panels/game/sidebars/fabled-loric-sidebar';
 import type { Game } from '../../models/game';
 import { GameLogic } from '../../logic/game-logic';
@@ -23,6 +24,7 @@ import { NotesSidebar } from '../panels/game/sidebars/notes-sidebar';
 import { PhasePanel } from '../panels/game/phase-panel';
 import { PhaseType } from '../../enums/phase-type';
 import { PlayerSidebar } from '../panels/game/sidebars/player-sidebar';
+import { PostgameSidebar } from '../panels/game/sidebars/postgame-sidebar';
 import type { Reveal } from '../../models/reveal';
 import { RevealBuilder } from '../panels/reveal/reveal-builder';
 import { RevealOverlay } from '../panels/reveal/reveal-overlay/reveal-overlay';
@@ -33,6 +35,7 @@ import { SettingsPanel } from '../panels/settings-panel';
 import type { SetupSelection } from '../../models/setup-selection';
 import { Text } from '../controls/text';
 import { TravellerSidebar } from '../panels/game/sidebars/traveller-sidebar';
+import { WinLogic } from '../../logic/win-logic';
 import { useDayTimerExpiry } from '../../hooks/use-day-timer';
 import { useSettings } from '../../context/settings-context';
 import { useWakeLock } from '../../hooks/use-wake-lock';
@@ -229,6 +232,12 @@ export const GamePage = (props: Props) => {
 	const [ lookBackKey, setLookBackKey ] = useState<string | null>(null);
 	useEffect(() => setLookBackKey(null), [ phaseKey ]);
 	const closeLookBack = () => setLookBackKey(null);
+	// Once the game is over, the phase being stepped through; it starts again from setup each time the game is finished
+	const [ debriefStep, setDebriefStep ] = useState(0);
+	useEffect(() => {
+		setDebriefStep(0);
+		setHighlightedPlayerIDs([]);
+	}, [ phaseKey ]);
 
 	// The day timer belongs to its day: it stops when the phase changes
 	useEffect(() => setTimer(t => ({ ...t, endsAt: null })), [ phaseKey ]);
@@ -312,11 +321,24 @@ export const GamePage = (props: Props) => {
 	const selectedPlayer = GameLogic.findPlayer(game, selectedPlayerID);
 	const revealPlayer = revealBuilder?.playerID ? GameLogic.findPlayer(game, revealBuilder.playerID) : null;
 	const snapshots = HistoryLogic.getSnapshots(game);
-	const lookBack = snapshots.find(s => HistoryLogic.getPhaseKey(s.phase) === lookBackKey) ?? null;
+	const finished = DebriefLogic.isFinished(game);
+	const debriefSteps = finished ? DebriefLogic.getSteps(game) : [];
+	const debriefSnapshot = debriefSteps[ Math.min(debriefStep, debriefSteps.length - 1) ] ?? null;
+	// Once the game is over, the circle always shows the phase being stepped through, so there's no looking back
+	const lookBack = finished ? null : (snapshots.find(s => HistoryLogic.getPhaseKey(s.phase) === lookBackKey) ?? null);
 	const onLookBackChange = (key: string | null) => {
+		if (finished) {
+			const index = debriefSteps.findIndex(s => HistoryLogic.getPhaseKey(s.phase) === key);
+			if (index !== -1) {
+				setDebriefStep(index);
+				setHighlightedPlayerIDs([]);
+			}
+			return;
+		}
 		setLookBackKey(key);
 		setSelectedPlayerID(null);
 	};
+	const pastSnapshot = debriefSnapshot ?? lookBack;
 	const getSidebarContent = () => {
 		switch (sidebarPanel) {
 			case 'script':
@@ -338,7 +360,7 @@ export const GamePage = (props: Props) => {
 							<tbody>
 								{
 									[
-										[ '→ and ←', 'Next and previous night step' ],
+										[ '→ and ←', 'Next and previous night step; after the game, the next and previous phase' ],
 										[ 'Space', 'Show the current night step to the player' ],
 										[ 'Seat number', 'Tap that seat: for a choice, a nomination or a hand' ],
 										[ 'N', 'Start a nomination' ],
@@ -385,6 +407,11 @@ export const GamePage = (props: Props) => {
 				}}
 				onHome={props.onCancel}
 				onEndGame={props.onEndGame}
+				onFinishGame={() => {
+					setSelectedPlayerID(null);
+					setSidebarPanel(null);
+					props.onChange(DebriefLogic.finishGame(game, WinLogic.getSuggestedResult(game)?.winner ?? null));
+				}}
 				onReRack={props.onReRack}
 				onShowPanel={panel => {
 					setSelectedPlayerID(null);
@@ -396,10 +423,11 @@ export const GamePage = (props: Props) => {
 			<div {...stylex.props(styles.main, settings.sidebarPosition === 'left' && styles.mainLeft)}>
 				<div {...stylex.props(styles.grimoire)}>
 					{
-						lookBack ?
+						pastSnapshot ?
 							<GrimoirePanel
-								game={HistoryLogic.getGameAt(game, lookBack)}
+								game={HistoryLogic.getGameAt(game, pastSnapshot)}
 								selectedPlayerID={null}
+								highlightedPlayerIDs={finished ? highlightedPlayerIDs : []}
 								setupSelection={null}
 								onSetupSelectionChange={() => null}
 								onChange={() => null}
@@ -408,7 +436,7 @@ export const GamePage = (props: Props) => {
 								timer={timer}
 								view={view}
 								onViewChange={setView}
-								tint={getTint(lookBack.phase.type)}
+								tint={getTint(pastSnapshot.phase.type)}
 							/>
 							:
 							<GrimoirePanel
@@ -454,30 +482,43 @@ export const GamePage = (props: Props) => {
 								</div>
 								: null
 						}
-						<PhasePanel
-							game={game}
-							setupSelection={setupSelection}
-							nightDrafts={nightDrafts}
-							onNightDraftsChange={setNightDrafts}
-							onSetupSelectionChange={selection => {
-								setSetupSelection(selection);
-								if (selection?.type === 'character') {
-									setSelectedPlayerID(null);
-								}
-							}}
-							onChange={props.onChange}
-							onShowReveal={setReveal}
-							onOpenRevealBuilder={() => setRevealBuilder({ playerID: null })}
-							onHighlightPlayersChange={setHighlightedPlayerIDs}
-							dayAction={dayAction}
-							timer={timer}
-							onTimerChange={setTimer}
-							onSeatPickChange={setSeatPick}
-							onDayActionChange={action => {
-								setDayAction(action);
-								setSelectedPlayerID(null);
-							}}
-						/>
+						{
+							finished ?
+								<PostgameSidebar
+									game={game}
+									stepIndex={debriefStep}
+									onStepChange={setDebriefStep}
+									highlightedPlayerIDs={highlightedPlayerIDs}
+									onHighlightPlayersChange={setHighlightedPlayerIDs}
+									onChange={props.onChange}
+									onEndGame={props.onEndGame}
+								/>
+								:
+								<PhasePanel
+									game={game}
+									setupSelection={setupSelection}
+									nightDrafts={nightDrafts}
+									onNightDraftsChange={setNightDrafts}
+									onSetupSelectionChange={selection => {
+										setSetupSelection(selection);
+										if (selection?.type === 'character') {
+											setSelectedPlayerID(null);
+										}
+									}}
+									onChange={props.onChange}
+									onShowReveal={setReveal}
+									onOpenRevealBuilder={() => setRevealBuilder({ playerID: null })}
+									onHighlightPlayersChange={setHighlightedPlayerIDs}
+									dayAction={dayAction}
+									timer={timer}
+									onTimerChange={setTimer}
+									onSeatPickChange={setSeatPick}
+									onDayActionChange={action => {
+										setDayAction(action);
+										setSelectedPlayerID(null);
+									}}
+								/>
+						}
 						{
 							sidebarPanel ?
 								<div {...stylex.props(styles.inspector)} role='region' aria-label={sidebarPanel === 'script' ? `${game.script.name} script information` : gameSidebarPanelTitles[ sidebarPanel ]}>

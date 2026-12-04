@@ -1,11 +1,11 @@
 import type { BagModifier, PlayerModifier } from '../models/modifier';
 import type { Effect, EffectBelievesTheyAre, EffectHasTheAbilityOf, EffectIsMadAs } from '../models/effect';
+import type { Game, RoleCountChanges } from '../models/game';
 import { AlignmentType } from '../enums/alignment-type';
 import { BagAdjustmentType } from '../enums/bag-adjustment-type';
 import type { Character } from '../models/character';
 import { CharacterLogic } from './character-logic';
 import { EffectType } from '../enums/effect-type';
-import type { Game } from '../models/game';
 import { ModifierType } from '../enums/modifier-type';
 import type { Player } from '../models/player';
 import { PlayerState } from '../enums/player-state';
@@ -13,8 +13,9 @@ import { RoleType } from '../enums/role-type';
 import { ScriptLogic } from './script-logic';
 
 export class GameLogic {
-	// The number of each role the bag needs, given the characters in it and any Fabled or Loric (eg the Pope) in the game
-	static getRoleCounts = (players: number, characters: Character[], others: Character[] = []) => {
+	// The number of each role the bag needs, given the characters in it and any Fabled or Loric (eg the Pope) in the game,
+	// and any changes the Storyteller made to the usual counts
+	static getRoleCounts = (players: number, characters: Character[], others: Character[] = [], changes: RoleCountChanges = {}) => {
 		const counts = GameLogic.getBaseRoleCounts(players);
 
 		const modifiers: { characterID: string, modifier: BagModifier }[] = [];
@@ -80,6 +81,9 @@ export class GameLogic {
 					counts[ allowed.replace[ 0 ] ] -= extra;
 				});
 		}
+
+		// The Storyteller's changes go on top of the bag modifiers (eg a Baron still adds two Outsiders); Townsfolk make up the rest
+		[ RoleType.Outsider, RoleType.Minion, RoleType.Demon ].forEach(r => counts[ r ] = Math.max(0, counts[ r ] + (changes[ r ] ?? 0)));
 
 		counts[ RoleType.Townsfolk ] = players - counts[ RoleType.Outsider ] - counts[ RoleType.Minion ] - counts[ RoleType.Demon ];
 

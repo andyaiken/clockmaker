@@ -8,6 +8,7 @@ import type { DayAction } from '../../../models/day-action.ts';
 import { DayLogic } from '../../../logic/day-logic.ts';
 import { DaySidebar } from './sidebars/day-sidebar/day-sidebar.tsx';
 import type { DayTimer } from '../../../hooks/use-day-timer.ts';
+import { DebriefLogic } from '../../../logic/debrief-logic.ts';
 import type { Game } from '../../../models/game.ts';
 import { NightFooter } from './sidebars/day-sidebar/night-footer.tsx';
 import { PhaseLogic } from '../../../logic/phase-logic.ts';
@@ -132,8 +133,8 @@ export const PhasePanel = (props: Props) => {
 
 		// A reminder before ending the day with someone left on the block
 		const day = DayLogic.getDay(props.game);
-		const executed = day ? DayLogic.getExecutedPlayer(props.game, day) : null;
-		const block = (day && !executed) ? DayLogic.getOnTheBlock(props.game, day) : null;
+		const executed = day ? DayLogic.getExecutedPlayers(props.game, day) : [];
+		const block = (day && (executed.length === 0)) ? DayLogic.getOnTheBlock(props.game, day) : null;
 
 		return (
 			<div {...stylex.props(styles.footer)}>
@@ -141,8 +142,8 @@ export const PhasePanel = (props: Props) => {
 					phase === PhaseType.Day ?
 						<div {...stylex.props(styles.dayFooterAction)}>
 							{
-								executed ?
-									<Callout type='information'>{executed.name} was executed today</Callout>
+								executed.length > 0 ?
+									<Callout type='information'>{executed.map(p => p.name).join(', ')} {executed.length === 1 ? 'was' : 'were'} executed today</Callout>
 									:
 									(
 										block ?
@@ -164,6 +165,11 @@ export const PhasePanel = (props: Props) => {
 							{suggestion.winner} wins: {suggestion.reason}.
 							{suggestion.caveat ? ` Check first: ${suggestion.caveat}.` : ''}
 						</Callout>
+						: null
+				}
+				{
+					suggestion ?
+						<Button type='primary' block={true} label='Finish the game' onClick={() => props.onChange(DebriefLogic.finishGame(props.game, suggestion.winner))} />
 						: null
 				}
 				{

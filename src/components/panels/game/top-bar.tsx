@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
-import { BookOpen, ChevronLeft, ChevronRight, CircleHelp, ClipboardList, Drama, Ellipsis, Eye, EyeOff, FileText, History, Image as ImageIcon, Keyboard, Moon, NotebookPen, Settings, Share, Sparkles, Sun, UserPlus, VenetianMask } from 'lucide-react';
+import { BookOpen, ChevronLeft, ChevronRight, CircleHelp, ClipboardList, Drama, Ellipsis, Eye, EyeOff, FileText, Flag, History, Image as ImageIcon, Keyboard, Moon, NotebookPen, Settings, Share, Sparkles, Sun, UserPlus, VenetianMask } from 'lucide-react';
 import { font, palette, radius, size, space } from '../../../tokens.stylex';
 import { useCallback, useEffect, useEffectEvent, useState } from 'react';
 import { Button } from '../../controls/button';
@@ -36,6 +36,8 @@ interface Props {
 	onTogglePrivacy: () => void;
 	onHome: () => void;
 	onEndGame: () => void;
+	// Moves the game to its postgame state, for stepping back through it with the table
+	onFinishGame: () => void;
 	onReRack: () => void;
 	onShowPanel: (panel: GameSidebarPanel) => void;
 	onHelp?: () => void;
@@ -152,7 +154,7 @@ export const TopBar = (props: Props) => {
 					<>
 						<Button type='quiet' icon={ChevronLeft} iconOnly={true} label='Home (the game is saved)' onClick={props.onHome} />
 						<div {...stylex.props(styles.phase)}>
-							{props.game.phase.type === PhaseType.Night ? <Moon size={22} aria-hidden='true' /> : (props.game.phase.type === PhaseType.Day ? <Sun size={22} aria-hidden='true' /> : <ClipboardList size={22} aria-hidden='true' />)}
+							{props.game.phase.type === PhaseType.Night ? <Moon size={22} aria-hidden='true' /> : (props.game.phase.type === PhaseType.Day ? <Sun size={22} aria-hidden='true' /> : (props.game.phase.type === PhaseType.Finished ? <Flag size={22} aria-hidden='true' /> : <ClipboardList size={22} aria-hidden='true' />))}
 							<div>
 								<div {...stylex.props(styles.phaseName)}>{PhaseLogic.getLabel(props.game.phase)}</div>
 								<div {...stylex.props(styles.phaseDetail)}>{props.game.script.name} · {alive} of {props.game.players.length} alive</div>
@@ -210,7 +212,12 @@ export const TopBar = (props: Props) => {
 											}
 											<Divider />
 											<ConfirmButton block={true} label='Re-Rack' confirmLabel='Re-rack the game' message='This ends the game and sets up a new one with the same players and script.' onConfirm={props.onReRack} />
-											<ConfirmButton block={true} label='End Game' confirmLabel='End the game' onConfirm={props.onEndGame} />
+											{
+												(props.game.phase.type === PhaseType.Night) || (props.game.phase.type === PhaseType.Day) ?
+													<ConfirmButton block={true} label='Finish Game' confirmLabel='Finish the game' message='This stops the game so you can step back through it with the table. It can be undone.' onConfirm={() => { setMenuOpen(false); props.onFinishGame(); }} />
+													:
+													<ConfirmButton block={true} label='End Game' confirmLabel='End the game' onConfirm={props.onEndGame} />
+											}
 										</div>
 										: null
 								}

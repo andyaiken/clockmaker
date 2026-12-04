@@ -1,9 +1,9 @@
+import type { Game, RoleCountChanges } from '../models/game';
 import { AlignmentType } from '../enums/alignment-type';
 import { BagAdjustmentType } from '../enums/bag-adjustment-type';
 import type { Character } from '../models/character';
 import { CharacterLogic } from './character-logic';
 import { Factory } from './factory';
-import type { Game } from '../models/game';
 import { GameLogic } from './game-logic';
 import { HistoryLogic } from './history-logic';
 import { ModifierType } from '../enums/modifier-type';
@@ -14,11 +14,20 @@ import type { PlayerModifier } from '../models/modifier';
 import { RoleType } from '../enums/role-type';
 import type { Script } from '../models/script';
 import { ScriptLogic } from './script-logic';
+import { ScriptType } from '../enums/script-type';
 import { SeatingLogic } from './seating-logic';
 import type { SetupSelection } from '../models/setup-selection';
 import { Utility } from '../utils/utility';
 
 export type BagChoices = Record<string, string>[];
+
+// What a re-rack carries over into the new setup
+export interface ReRackInfo {
+	playerNames: string[];
+	scriptID: string;
+	otherCharacterIDs: string[];
+	roleCountChanges: RoleCountChanges;
+}
 
 // Everything before the first night: building the bag, then placing characters and setup reminders on the seats
 export class SetupLogic {
@@ -33,12 +42,19 @@ export class SetupLogic {
 	};
 
 	// Whether a script's type suits this many players
-	static isScriptSuitable = (script: Script, players: number) => {
-		return script.type === ScriptLogic.getScriptTypeForPlayerCount(players);
+	// allowFullScripts: a small (Teensyville-sized) game may also use a full script
+	static isScriptSuitable = (script: Script, players: number, allowFullScripts = false) => {
+		const type = ScriptLogic.getScriptTypeForPlayerCount(players);
+		return (script.type === type) || (allowFullScripts && (type === ScriptType.Teensy) && (script.type === ScriptType.RavenswoodBluff));
 	};
 
-	static getScriptsForPlayers = (scripts: Script[], players: number) => {
-		return scripts.filter(s => SetupLogic.isScriptSuitable(s, players));
+	static getScriptsForPlayers = (scripts: Script[], players: number, allowFullScripts = false) => {
+		return scripts.filter(s => SetupLogic.isScriptSuitable(s, players, allowFullScripts));
+	};
+
+	// Whether full scripts can be offered as well as Teensyville ones: only in a game small enough for Teensyville
+	static canOfferFullScripts = (players: number) => {
+		return ScriptLogic.getScriptTypeForPlayerCount(players) === ScriptType.Teensy;
 	};
 
 	// Evil only learns each other in games of 7 or more, so smaller (Teensyville) games have no bluffs
@@ -122,7 +138,7 @@ export class SetupLogic {
 
 	// Fills the bag's empty slots with random script characters, then the bluffs (if the game has any)
 	// Characters are added one at a time, recounting after each, so bag modifiers (eg the Baron's extra Outsiders) are honoured
-	static fillBag = (players: number, scriptCharacters: Character[], bagIDs: string[], bluffIDs: string[], others: Character[] = [], choices: BagChoices = []) => {
+	static fillBag = (players: number, scriptCharacters: Character[], bagIDs: string[], bluffIDs: string[], others: Character[] = [], choices: BagChoices = [], changes: RoleCountChanges = {}) => {
 		const bag = [ ...bagIDs ];
 		const roles = [ RoleType.Demon, RoleType.Minion, RoleType.Outsider, RoleType.Townsfolk ];
 		const getCharacters = (ids: string[]) => ids.map(id => scriptCharacters.find(c => c.id === id) ?? CharacterLogic.getCharacter(id));
@@ -141,7 +157,7 @@ export class SetupLogic {
 
 		while (bag.length < players) {
 			const characters = getCharacters(bag);
-			const counts = GameLogic.getRoleCounts(players, characters, others).counts;
+			const counts = GameLogic.getRoleCounts(players, characters, others, changes).counts;
 
 			// A character that a bag modifier requires, as many copies as it needs, eg the Damsel for the Huntsman, or a majority of Legion
 			const required = characters
@@ -171,7 +187,7 @@ export class SetupLogic {
 			const pick = Utility.shuffle(scriptCharacters.filter(c => (c.role === role) && isAvailable(c) && !reserved.has(c.id)))
 				.find(c => {
 					const ids = [ ...bag, c.id ];
-					const newCounts = GameLogic.getRoleCounts(players, getCharacters(ids), others).counts;
+					const newCounts = GameLogic.getRoleCounts(players, getCharacters(ids), others, changes).counts;
 					return roles.every(r => countInBag(ids, r) <= newCounts[ r ]);
 				});
 			if (pick) {
@@ -210,7 +226,7 @@ export class SetupLogic {
 	};
 
 	// A new game from the bag; when re-racking, the players keep their names
-	static createGame = (data: { players: number, script: Script, bagIDs: string[], bluffIDs: string[], otherCharacterIDs: string[], playerNames: string[] | null, bagChoices: BagChoices }): Game => {
+	static createGame = (data: { players: number, script: Script, bagIDs: string[], bluffIDs: string[], otherCharacterIDs: string[], playerNames: string[] | null, bagChoices: BagChoices, roleCountChanges?: RoleCountChanges }): Game => {
 		const bag = data.bagIDs.map(CharacterLogic.getCharacter);
 		if (!SetupLogic.areBagChoicesComplete(ScriptLogic.getCharacters(data.script), bag, data.otherCharacterIDs, data.bagChoices)) {
 			throw new Error('Choose a valid character for each bag modifier before starting.');
@@ -232,18 +248,25 @@ export class SetupLogic {
 			otherCharacters: data.otherCharacterIDs.map(CharacterLogic.getCharacter)
 		});
 
+		const changes = SetupLogic.hasRoleCountChanges(data.roleCountChanges) ? { roleCountChanges: { ...data.roleCountChanges } } : {};
 		const names = data.playerNames;
 		return names
-			? { ...game, players: game.players.map((player, index) => ({ ...player, name: names[ index ] ?? player.name })) }
-			: game;
+			? { ...game, ...changes, players: game.players.map((player, index) => ({ ...player, name: names[ index ] ?? player.name })) }
+			: { ...game, ...changes };
+	};
+
+	// Whether the Storyteller has changed any of the usual character type counts
+	static hasRoleCountChanges = (changes: RoleCountChanges | undefined): changes is RoleCountChanges => {
+		return Object.values(changes ?? {}).some(n => (n ?? 0) !== 0);
 	};
 
 	// What carries over when a game is re-racked: the players, the script, and the Fabled and Loric
-	static getReRackInfo = (game: Game) => {
+	static getReRackInfo = (game: Game): ReRackInfo => {
 		return {
 			playerNames: game.players.map(p => p.name),
 			scriptID: game.script.id,
-			otherCharacterIDs: game.otherCharacters.map(c => c.id)
+			otherCharacterIDs: game.otherCharacters.map(c => c.id),
+			roleCountChanges: game.roleCountChanges ?? {}
 		};
 	};
 

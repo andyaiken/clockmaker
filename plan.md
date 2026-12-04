@@ -12,13 +12,9 @@
 
 # To Do
 
-* Adjust player editing UI
-* Allow small games with full scripts
-
 # Future Work
 
-* Advanced game types:
+* Advanced game types (spec: advanced-game-types.md):
   * Whale Buffet
   * Sushi Buffet
   * Sushi Buffet Tor
-  * One Night Ultimate Clocktower

@@ -1,6 +1,7 @@
 import type { AnswerRule, ShowPlayer } from '../models/show-player';
 import type { RevealContent, RevealItem } from '../models/reveal';
 import { AlignmentType } from '../enums/alignment-type';
+import { DayLogic } from './day-logic';
 import { EffectType } from '../enums/effect-type';
 import type { Game } from '../models/game';
 import { GameLogic } from './game-logic';
@@ -147,14 +148,15 @@ export class AnswerLogic {
 			}
 			case 'executed_character': {
 				const day = AnswerLogic.getDayJustGone(game);
-				const executed = players.find(p => p.id === day?.executedPlayerID);
-				if (!executed?.character) {
+				const executed = (day ? DayLogic.getExecutedPlayerIDs(day) : [])
+					.flatMap(id => players.filter(p => (p.id === id) && p.character));
+				if (executed.length === 0) {
 					return { content: { type: 'characters', characterIDs: [] }, working: [ 'Nobody was executed today' ], involved: [] };
 				}
 				return {
-					content: { type: 'characters', characterIDs: [ executed.character.id ] },
-					working: [ `${executed.name} was executed: ${executed.character.name}` ],
-					involved: [ executed ]
+					content: { type: 'characters', characterIDs: executed.map(p => p.character!.id) },
+					working: executed.map(p => `${p.name} was executed: ${p.character!.name}`),
+					involved: executed
 				};
 			}
 			case 'chosen_character': {

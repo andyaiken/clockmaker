@@ -6,6 +6,7 @@ import { Callout } from '../../../controls/callout.tsx';
 import { CharacterPanel } from '../../character-panel.tsx';
 import { Chips } from '../../../controls/chips.tsx';
 import { ConfirmButton } from '../../../controls/confirm-button.tsx';
+import { DayLogic } from '../../../../logic/day-logic.ts';
 import { Divider } from '../../../controls/divider.tsx';
 import { Expander } from '../../../controls/expander.tsx';
 import type { Game } from '../../../../models/game.ts';
@@ -117,11 +118,23 @@ export const PlayerSidebar = (props: Props) => {
 		);
 	}
 
+	// Anyone can be executed, beyond whoever is on the block (eg everyone tied, under custom rules)
+	const day = DayLogic.getDay(props.game);
+	const executedToday = day ? DayLogic.getExecutedPlayerIDs(day).length : 0;
+
 	return (
 		<Spacer>
 			{
 				player.character ?
 					<CharacterPanel character={player.character} />
+					: null
+			}
+			{
+				DayLogic.canExecute(props.game, player) ?
+					<>
+						{AlertLogic.getAlerts(props.game, [ 'execution' ], [ player.id ]).map(a => <Callout key={a} type='warning'>{a}</Callout>)}
+						<Button type='danger' label={executedToday > 0 ? `Also execute ${player.name}` : `Execute ${player.name}`} onClick={() => props.onChange(DayLogic.execute(props.game, player.id))} />
+					</>
 					: null
 			}
 			{

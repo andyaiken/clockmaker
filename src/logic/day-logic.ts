@@ -200,14 +200,15 @@ export class DayLogic {
 		return DayLogic.setDay(game, { ...day, nominations: day.nominations.map(n => n.id === nominationID ? { ...n, votes: votes } : n) });
 	};
 
+	// Adds to today's executions: usually there's only one, but the Storyteller can execute more (eg everyone tied, under custom rules)
 	static execute = (game: Game, playerID: string): Game => {
 		const day = DayLogic.getDay(game);
 		const player = game.players.find(p => p.id === playerID);
-		if (!day || !player) {
+		if (!day || !player || DayLogic.getExecutedPlayerIDs(day).includes(playerID)) {
 			return game;
 		}
 
-		let updated = DayLogic.setDay(game, { ...day, executedPlayerID: playerID });
+		let updated = DayLogic.setDay(game, { ...day, executedPlayerIDs: [ ...DayLogic.getExecutedPlayerIDs(day), playerID ] });
 		updated = PhaseLogic.addLog(updated, `${player.name} is executed`);
 		updated = PhaseLogic.setPlayerState(updated, playerID, PlayerState.DeadWithGhostVote);
 		return PhaseLogic.setCauseOfDeath(updated, playerID, 'Executed');
@@ -217,8 +218,22 @@ export class DayLogic {
 		return game.players.find(p => p.id === playerID)?.name ?? '?';
 	};
 
-	static getExecutedPlayer = (game: Game, day: Day) => {
-		return game.players.find(p => p.id === day.executedPlayerID) ?? null;
+	// Games saved when only one execution a day was allowed have executedPlayerID instead
+	static getExecutedPlayerIDs = (day: Day): string[] => {
+		const legacy = (day as Day & { executedPlayerID?: string | null }).executedPlayerID;
+		return day.executedPlayerIDs ?? (legacy ? [ legacy ] : []);
+	};
+
+	// In the order they were executed
+	static getExecutedPlayers = (game: Game, day: Day) => {
+		return DayLogic.getExecutedPlayerIDs(day).flatMap(id => game.players.filter(p => p.id === id));
+	};
+
+	// The Storyteller can execute any living player today, beyond whoever is on the block; Travellers are exiled instead
+	static canExecute = (game: Game, player: Player) => {
+		const day = DayLogic.getDay(game);
+		return !!day && (game.phase.type === PhaseType.Day) && (player.state === PlayerState.Alive)
+			&& (player.character?.role !== RoleType.Traveller) && !DayLogic.getExecutedPlayerIDs(day).includes(player.id);
 	};
 
 	static getExiledPlayers = (game: Game, day: Day) => {

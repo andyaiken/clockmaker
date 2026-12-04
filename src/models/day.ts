@@ -13,7 +13,8 @@ export interface Nomination {
 export interface Day {
 	number: number;
 	nominations: Nomination[];
-	executedPlayerID: string | null;
+	// Usually one at most, but some rules execute several (eg everyone tied); games saved before this have executedPlayerID instead
+	executedPlayerIDs: string[];
 	// Any number of Travellers can be exiled in a day
 	exiledPlayerIDs: string[];
 }

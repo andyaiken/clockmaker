@@ -158,9 +158,13 @@ export class ScriptLogic {
 		return { ...script, rules: (script.rules ?? []).filter((_, n) => n !== index) };
 	};
 
-	// Fabled and Loric the script calls for, added to those already chosen: the Bootlegger tells the players there are custom rules
+	// Fabled and Loric the script calls for, added to those already chosen: the Bootlegger tells the players there are custom rules,
+	// and the Djinn that there are jinxes (both characters of a jinx are on the script)
 	static addSuggestedOtherCharacters = (script: Script, ids: string[]): string[] => {
-		const suggested = ScriptLogic.getRules(script).length > 0 ? [ 'bootlegger' ] : [];
+		const suggested = [
+			...(ScriptLogic.getRules(script).length > 0 ? [ 'bootlegger' ] : []),
+			...(CharacterLogic.getJinxes(ScriptLogic.getCharacters(script)).length > 0 ? [ 'djinn' ] : [])
+		];
 		return [ ...ids, ...suggested.filter(id => !ids.includes(id)) ];
 	};
 

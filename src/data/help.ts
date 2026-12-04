@@ -73,7 +73,7 @@ export const HelpContent: HelpSection[] = [
 			{
 				id: 'setup-players',
 				title: 'Players and script',
-				summary: 'Choose how many are playing (5 to 15), then the script. Only scripts that suit that many players are offered.',
+				summary: 'Choose how many are playing (5 to 15), then the script. Only scripts that suit that many players are offered; with 5 or 6 players, turn on "Show full scripts" to see the full scripts as well.',
 				tips: [
 					'You name the players once the game starts, so names can go round the table as people sit down.',
 					'Re-racking keeps the players and script, and starts straight on the bag.'
@@ -87,6 +87,7 @@ export const HelpContent: HelpSection[] = [
 				steps: [
 					'Switch to "Add to bluffs" to choose the Demon\'s three bluffs (good characters only). Teensyville games (5 or 6 players) have no bluffs.',
 					'"Fill the rest randomly" completes the bag and the bluffs without putting chosen out-of-play characters in the bag.',
+					'To use different numbers of each character type (eg for a script whose custom rules call for one Outsider), turn on "Adjust the counts". Changes go on top of characters like the Baron, and a re-rack keeps them.',
 					'Characters that change the bag, like the Baron, change the rows of dots and say why.',
 					'Open Fabled and Loric at the bottom right to add any to the game.',
 					'Open Choose character beneath the Drunk, Lunatic, Marionette, Alchemist or Boffin to make their choice. If the bag changes, you may need to choose again.',
@@ -271,7 +272,8 @@ export const HelpContent: HelpSection[] = [
 					'A dead player\'s hand uses their ghost vote; lowering it gives the vote back.',
 					'The panel counts hands against the number needed. Adjust the total for vote modifiers like the Bureaucrat.',
 					'Close the vote when it\'s done; Reopen it to correct it.',
-					'Whoever has the most votes, over the threshold, is on the block; Execute them from the panel.'
+					'Whoever has the most votes, over the threshold, is on the block; Execute them from the panel.',
+					'To execute someone else, or more than one player (eg under a script\'s custom rules), tap their seat and choose Execute in their panel.'
 				],
 				screenshot: 'day-vote'
 			},
@@ -279,6 +281,32 @@ export const HelpContent: HelpSection[] = [
 				id: 'timer',
 				title: 'Day timer',
 				summary: 'At the top of the day panel, set the minutes and tap Start. The time left shows there and as a ring outside the clock cog, and a bell rings at zero. The timer stops when the day ends.'
+			}
+		]
+	},
+	{
+		id: 'after',
+		title: 'After the game',
+		intro: 'When the game is won, you can step back through it with the table before you close it.',
+		topics: [
+			{
+				id: 'postgame',
+				title: 'Telling the story',
+				summary: 'Finishing the game shows who won, and lets you step through it phase by phase: the circle shows each phase as it ended, with every character face up, beside what happened in it.',
+				steps: [
+					'When a win looks likely, tap Finish the game below the suggestion; or choose Finish Game from the ⋯ menu at any time.',
+					'Check the winner at the top of the panel; tap Good or Evil to change it.',
+					'Step through Setup, each night and each day with the arrows, or tap a phase to jump to it.',
+					'Setup lists who was what, the reminders placed (eg who the Drunk thought they were) and the bluffs. Nights list each wake and what it was shown; days list the nominations, the votes and the executions. Each phase also lists the deaths, new characters and reminders that changed.',
+					'Tap a line to pick out its players on the circle; tap it again to clear them.',
+					'When you\'re done, tap End Game to go back to Home.'
+				],
+				tips: [
+					'A wake is marked when the player was drunk or poisoned, so its information may not have been true. This is how things stood at the end of that night.',
+					'Finished by mistake? Back to (the phase) picks the game up where you left it.',
+					'End Game can be undone, like everything else.'
+				],
+				screenshot: 'postgame'
 			}
 		]
 	},
@@ -327,14 +355,14 @@ export const HelpContent: HelpSection[] = [
 					'Characters: Bluffs, Fabled and Loric, and Add a Traveller.',
 					'Share: a game summary (every player, their character and how the game went), a picture of the grimoire, or the script as a PDF, to AirDrop, Messages or Files.',
 					'Keyboard shortcuts and Settings.',
-					'Re-Rack (a new game with the same players and script) and End Game. Both ask first, and both can be undone.'
+					'Re-Rack (a new game with the same players and script) and Finish Game, which stops the game so you can step back through it with the table, phase by phase, before ending it. Both ask first, and both can be undone.'
 				],
 				screenshot: 'menu'
 			},
 			{
 				id: 'watch-outs',
 				title: 'Watch-outs',
-				summary: 'Win conditions and jinxes in play are pinned to the top of the panel. When a win looks likely, the panel suggests it above the End button.'
+				summary: 'Win conditions and jinxes in play are pinned to the top of the panel. When a win looks likely, the panel suggests it, with a button to finish the game, above the End button.'
 			},
 			{
 				id: 'undo',
@@ -367,7 +395,7 @@ export const HelpContent: HelpSection[] = [
 				title: 'Homebrew scripts',
 				summary: 'New script starts an empty homebrew script. Tap characters on the left to add them and ticked ones on the right to remove them; the counts are compared with what the script type suggests.',
 				tips: [
-					'Custom rules are explained to the players at the start; choosing a script that has them adds the Bootlegger.',
+					'Custom rules are explained to the players at the start; choosing a script that has them adds the Bootlegger. Likewise, choosing a script with jinxes adds the Djinn.',
 					'Import JSON reads a script file; you can also drop a file onto the page.',
 					'Delete asks first.'
 				],
@@ -422,7 +450,7 @@ export const HelpContent: HelpSection[] = [
 				title: 'Keys',
 				summary: 'Press ? in a game to see these.',
 				steps: [
-					'→ and ←: next and previous night step.',
+					'→ and ←: next and previous night step; after the game, the next and previous phase.',
 					'Space: show the current night step to the player.',
 					'A seat number: tap that seat, for a choice, a nomination or a hand.',
 					'N: start a nomination.',
