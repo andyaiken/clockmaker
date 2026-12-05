@@ -24,6 +24,8 @@ const thirdPartyScripts: Script[] = [];
 const listeners = new Set<() => void>();
 let revision = 0;
 let pending: Promise<void> | null = null;
+// Told as each script's fetch settles, whichever caller started the refresh
+const progressListeners = new Set<(id: string, ok: boolean) => void>();
 
 const isObject = (value: unknown): value is Record<string, unknown> => (typeof value === 'object') && (value !== null);
 const isStringList = (value: unknown): value is string[] => Array.isArray(value) && value.every(v => typeof v === 'string');
@@ -56,15 +58,31 @@ export class ThirdPartyDataLogic {
 	};
 
 	// Failed individual requests retain their cached scripts; a failed refresh never overwrites the cache.
-	static refresh = (): Promise<void> => {
+	// onProgress hears each script as its fetch succeeds or fails
+	static refresh = (onProgress?: (id: string, ok: boolean) => void): Promise<void> => {
+		if (onProgress) {
+			progressListeners.add(onProgress);
+		}
 		if (!pending) {
-			pending = ThirdPartyDataLogic.refreshData().finally(() => { pending = null; });
+			pending = ThirdPartyDataLogic.refreshData().finally(() => {
+				pending = null;
+				progressListeners.clear();
+			});
 		}
 		return pending;
 	};
 
 	static refreshData = async (): Promise<void> => {
-		const results = await Promise.allSettled(ThirdPartyScripts.map(ThirdPartyDataLogic.fetchScript));
+		const results = await Promise.allSettled(ThirdPartyScripts.map(async item => {
+			try {
+				const entry = await ThirdPartyDataLogic.fetchScript(item);
+				progressListeners.forEach(listener => listener(item.id, true));
+				return entry;
+			} catch (error) {
+				progressListeners.forEach(listener => listener(item.id, false));
+				throw error;
+			}
+		}));
 		const cached = new Map(thirdPartyScripts.map(script => [ script.id, script ]));
 		const entries: ScriptEntry[] = [];
 		let fetched = 0;

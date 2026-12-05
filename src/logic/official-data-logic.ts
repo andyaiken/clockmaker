@@ -25,6 +25,9 @@ const editions: { edition: string, id: string, name: string, almanac: string }[]
 	{ edition: 'snv', id: 'snv', name: 'Sects & Violets', almanac: 'https://wiki.bloodontheclocktower.com/Sects_%26_Violets' }
 ];
 
+// The files the official data comes in; onLoaded hears each one as it arrives
+export type OfficialFile = 'roles' | 'jinxes' | 'nightsheet';
+
 // An entry in roles.json; only the fields we use
 interface OfficialRole {
 	id: string;
@@ -72,8 +75,8 @@ export class OfficialDataLogic {
 	};
 
 	// Fetches the latest data, caches it and fills in the official characters and scripts. Throws if it can't be fetched.
-	static refresh = async (): Promise<void> => {
-		const data = await OfficialDataLogic.fetchData();
+	static refresh = async (onLoaded?: (file: OfficialFile) => void): Promise<void> => {
+		const data = await OfficialDataLogic.fetchData(onLoaded);
 		try {
 			window.localStorage.setItem(cacheKey, JSON.stringify(data));
 		} catch {
@@ -82,18 +85,20 @@ export class OfficialDataLogic {
 		OfficialDataLogic.hydrate(data);
 	};
 
-	static fetchData = async (): Promise<OfficialData> => {
+	static fetchData = async (onLoaded?: (file: OfficialFile) => void): Promise<OfficialData> => {
 		let error: unknown = null;
 		for (const source of sources) {
 			try {
-				const get = async (file: string) => {
-					const response = await fetch(`${source}/${file}`, { cache: 'no-cache' });
+				const get = async (file: OfficialFile) => {
+					const response = await fetch(`${source}/${file}.json`, { cache: 'no-cache' });
 					if (!response.ok) {
-						throw new Error(`${file}: ${response.status}`);
+						throw new Error(`${file}.json: ${response.status}`);
 					}
-					return response.json() as Promise<unknown>;
+					const json = await response.json() as unknown;
+					onLoaded?.(file);
+					return json;
 				};
-				const [ roles, jinxes, nightsheet ] = await Promise.all([ get('roles.json'), get('jinxes.json'), get('nightsheet.json') ]);
+				const [ roles, jinxes, nightsheet ] = await Promise.all([ get('roles'), get('jinxes'), get('nightsheet') ]);
 				const data = OfficialDataLogic.parse({ roles: roles, jinxes: jinxes, nightOrder: nightsheet });
 				if (data?.nightOrder) {
 					return data;
