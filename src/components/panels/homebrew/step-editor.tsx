@@ -4,6 +4,7 @@ import type { Character } from '../../../models/character.ts';
 import { Chips } from '../../controls/chips.tsx';
 import { Field } from './field.tsx';
 import { FieldRow } from './field-row.tsx';
+import { GameLogic } from '../../../logic/game-logic.ts';
 import { HomebrewCharacterLogic } from '../../../logic/homebrew-character-logic.ts';
 import { HomebrewEditorLogic } from '../../../logic/homebrew-editor-logic.ts';
 import { InPlayChoice } from './in-play-choice.tsx';
@@ -39,6 +40,8 @@ export const StepEditor = (props: Props) => {
 	const step = props.step;
 	const reminders = HomebrewCharacterLogic.getReminders(props.character);
 	const reminderOptions = reminders.map(r => ({ id: r.id, label: r.label || 'Untitled reminder' }));
+	// Text can only be filled in from a reminder that has secret text
+	const secretOptions = reminders.filter(r => GameLogic.getSecretEffects(r).length > 0).map(r => ({ id: r.id, label: r.label || 'Untitled reminder' }));
 	// A choice can only place a reminder that goes on another player
 	const outcomeOptions = reminders.filter(r => r.data.type === 'assigned').map(r => ({ id: r.id, label: r.label || 'Untitled reminder' }));
 	const update = (changes: Partial<ShowPlayer>) => props.onChange({ ...step, ...changes } as ShowPlayer);
@@ -78,6 +81,18 @@ export const StepEditor = (props: Props) => {
 
 	const getDetails = () => {
 		switch (step.type) {
+			case ShowPlayerType.Prompt:
+				return (
+					<Field label='Fill in from a reminder' hint={secretOptions.length > 0 ? 'Adds the secret text chosen on it, eg the secret word' : 'Needs a reminder with a secret text effect'}>
+						<PickerButton
+							label={secretOptions.find(r => r.id === step.data?.fromReminder)?.label ?? 'None'}
+							title='Fill in from a reminder'
+							options={[ { id: 'none', label: 'None' }, ...secretOptions ]}
+							selectedID={step.data?.fromReminder ?? 'none'}
+							onChange={id => update({ data: id === 'none' ? null : { fromReminder: id } })}
+						/>
+					</Field>
+				);
 			case ShowPlayerType.YouAre:
 				return <Toggle label='Include their alignment' checked={step.data.includeAlignment} onChange={value => update({ data: { includeAlignment: value } })} />;
 			case ShowPlayerType.Character:

@@ -184,8 +184,10 @@ export class DebriefLogic {
 						return `has the ${name} ability`;
 				}
 			});
+		const secret = GameLogic.getSecretText(reminder.modifier);
+		const label = secret ? `${reminder.modifier.label} “${secret}”` : reminder.modifier.label;
 		return {
-			text: `${reminder.modifier.label}: ${DebriefLogic.describe(reminder.target)}${characters.length > 0 ? `, who ${characters.join(', ')}` : ''}`,
+			text: `${label}: ${DebriefLogic.describe(reminder.target)}${characters.length > 0 ? `, who ${characters.join(', ')}` : ''}`,
 			note: owner ? `From ${owner}` : null,
 			playerIDs: [ reminder.target.id, ...(reminder.owner && game.players.some(p => p.id === reminder.owner?.id) ? [ reminder.owner.id ] : []) ]
 		};

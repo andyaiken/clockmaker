@@ -2,6 +2,7 @@ import { BelievesTheyAreEffect } from './effect-panel/believes-they-are-effect.t
 import { CanRegisterAsEffect } from './effect-panel/can-register-as-effect.tsx';
 import type { Effect } from '../../../../../models/effect.ts';
 import { EffectType } from '../../../../../enums/effect-type.ts';
+import { HasSecretEffect } from './effect-panel/has-secret-effect.tsx';
 import { HasTheAbilityOfEffect } from './effect-panel/has-the-ability-of-effect.tsx';
 import { HasVoteModifiedEffect } from './effect-panel/has-vote-modified-effect.tsx';
 import { HasWinConditionEffect } from './effect-panel/has-win-condition-effect.tsx';
@@ -24,6 +25,8 @@ export const EffectPanel = (props: Props) => {
 			return <BelievesTheyAreEffect effect={effect} />;
 		case EffectType.CanRegisterAs:
 			return <CanRegisterAsEffect effect={effect} />;
+		case EffectType.HasSecret:
+			return <HasSecretEffect effect={effect} />;
 		case EffectType.HasTheAbilityOf:
 			return <HasTheAbilityOfEffect effect={effect} />;
 		case EffectType.IsMadAs:

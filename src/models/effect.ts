@@ -40,6 +40,17 @@ export interface EffectHasTheAbilityOf extends _Effect {
 	}
 }
 
+// A piece of text the Storyteller chooses during setup, eg the Mezepheles' secret word
+export interface EffectHasSecret extends _Effect {
+	type: EffectType.HasSecret;
+	data: {
+		// What the text is, eg 'Secret word'
+		label: string;
+		// Empty until the Storyteller chooses it
+		text: string;
+	}
+}
+
 // The character a player must be “mad” about being, eg for the Cerenovus
 export interface EffectIsMadAs extends _Effect {
 	type: EffectType.IsMadAs;
@@ -104,4 +115,4 @@ export interface EffectIsWoken extends _Effect {
 	}
 }
 
-export type Effect = EffectBelievesTheyAre | EffectCanRegisterAs | EffectHasTheAbilityOf | EffectIsMadAs | EffectIsDrunk | EffectIsPoisoned | EffectIsProtected | EffectHasVoteModified | EffectHasWinCondition | EffectIsWoken | EffectKeepsAbility;
+export type Effect = EffectBelievesTheyAre | EffectCanRegisterAs | EffectHasSecret | EffectHasTheAbilityOf | EffectIsMadAs | EffectIsDrunk | EffectIsPoisoned | EffectIsProtected | EffectHasVoteModified | EffectHasWinCondition | EffectIsWoken | EffectKeepsAbility;

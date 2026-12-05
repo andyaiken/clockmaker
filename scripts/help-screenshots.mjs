@@ -500,15 +500,23 @@ const main = async () => {
 		await run(() => help.radio('Record Picks'));
 		// Each player picks the first character offered, so two players dealt the same type pick the same character
 		for (const [ name ] of TABLE.slice(0, 6)) {
-			await page.getByRole('button', { name: 'Not picked' }).first().click();
+			await page.getByRole('button', { name: `Record ${name}'s pick` }).click();
 			await page.getByRole('dialog', { name: `${name} picks` }).getByRole('radio').first().click();
 		}
 		// Cora is asked to reconsider, and picks again; then the warning about a character picked twice is brought into view
 		await page.getByRole('button', { name: /^Ask Cora to reconsider/ }).click();
-		await page.getByRole('button', { name: 'Not picked' }).first().click();
+		await page.getByRole('button', { name: 'Record Cora\'s pick' }).click();
 		await page.getByRole('dialog', { name: 'Cora picks' }).getByRole('radio').nth(1).click();
 		await page.getByText('might be drunk').first().scrollIntoViewIfNeeded();
 		await shot('buffet-picks');
+		// The last player, who hasn't picked, is shown their type, then chooses from the row of cards; Escape closes it without a pick
+		{
+			const [ last ] = TABLE[ TABLE.length - 1 ];
+			await page.getByRole('button', { name: `Show ${last} their type and let them pick` }).click();
+			await page.getByRole('dialog').getByRole('option').nth(1).click();
+			await shot('whale-pick');
+			await page.keyboard.press('Escape');
+		}
 		await run(() => help.click('Home (the game is saved)'));
 
 		// Sushi Buffet: the same players draft; Ada, first in the draft order, is offered three characters and picks one

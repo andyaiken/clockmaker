@@ -12,9 +12,4 @@
 
 # To Do
 
-# Future Work
-
-* Advanced game types (spec: advanced-game-types.md):
-  * Whale Buffet
-  * Sushi Buffet
-  * Sushi Buffet Tor
+(nothing)

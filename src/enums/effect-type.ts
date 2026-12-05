@@ -1,6 +1,7 @@
 export enum EffectType {
 	BelievesTheyAre = 'Believes They Are',
 	CanRegisterAs = 'Can Register As',
+	HasSecret = 'Has Secret',
 	HasTheAbilityOf = 'Has The Ability Of',
 	IsDrunk = 'Is Drunk',
 	IsMadAs = 'Is Mad As',

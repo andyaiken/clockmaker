@@ -193,6 +193,8 @@ export class ThirdPartyDataLogic {
 	};
 
 	static hydrate = (entries: ScriptEntry[]) => {
+		// The files list Fabled and Loric with the other characters; the script keeps them apart
+		const others = CharacterLogic.getFabledAndLoric().map(c => c.id);
 		const scripts = entries.map(e => Factory.createScript({
 			id: e.id,
 			name: e.name,
@@ -201,7 +203,8 @@ export class ThirdPartyDataLogic {
 			author: e.author,
 			almanac: e.almanac,
 			rules: e.rules,
-			characterIDs: e.characterIDs
+			characterIDs: e.characterIDs.filter(id => !others.includes(id)),
+			otherCharacterIDs: e.characterIDs.filter(id => others.includes(id))
 		}));
 		thirdPartyScripts.splice(0, thirdPartyScripts.length, ...scripts);
 		revision++;

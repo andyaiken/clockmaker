@@ -157,6 +157,9 @@ export const DraftOverlay = (props: Props) => {
 		props.onChange(DraftLogic.mulligan(props.game, props.playerID));
 	};
 
+	// With Tor the player drafts blind, so nothing here names the character
+	const tor = props.game.draft?.settings.tor ?? false;
+
 	const getChoose = () => {
 		const characters = (offer?.characterIDs ?? []).map(id => GameLogic.findCharacter(props.game, id)).filter(c => c !== null);
 		return (
@@ -172,13 +175,13 @@ export const DraftOverlay = (props: Props) => {
 								{...stylex.props(styles.choice, chosenID === c.id && styles.chosen, (chosenID !== null) && (chosenID !== c.id) && styles.unchosen)}
 								onClick={() => setChosenID(chosenID === c.id ? null : c.id)}
 							>
-								<CharacterCard character={c} monogram={monograms.get(c.id) ?? CharacterLogic.getMonogram(c.name)} size='offer' showAbilityStyle={props.game.draft?.settings.tor ?? false} />
+								<CharacterCard character={c} monogram={monograms.get(c.id) ?? CharacterLogic.getMonogram(c.name)} size='offer' abilityStyleOnly={tor} />
 							</button>
 						))
 					}
 				</div>
 				<div {...stylex.props(styles.actions)}>
-					<Button type='primary' icon={Check} label={chosenID ? `Confirm the ${CharacterLogic.getName(chosenID)}` : 'Choose a character'} disabled={!chosenID} onClick={onConfirm} />
+					<Button type='primary' icon={Check} label={chosenID ? (tor ? 'Confirm this character' : `Confirm the ${CharacterLogic.getName(chosenID)}`) : 'Choose a character'} disabled={!chosenID} onClick={onConfirm} />
 					{
 						mulliganSize !== null ?
 							<Button

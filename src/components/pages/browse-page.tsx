@@ -332,7 +332,7 @@ export const BrowsePage = (props: Props) => {
 									</div>
 								</div>
 								<div {...stylex.props(styles.column)}>
-									{script ? <ScriptPanel script={script} characters={scriptCharacters} jinxCharacters={scriptCharacters} /> : null}
+									{script ? <ScriptPanel script={script} characters={[ ...scriptCharacters, ...ScriptLogic.getOtherCharacters(script) ]} jinxCharacters={scriptCharacters} /> : null}
 									{character ? <><CharacterPanel character={character} /><JinxListPanel characters={[ character, ...jinxedCharacters ]} /></> : null}
 								</div>
 							</div>

@@ -13,7 +13,10 @@ interface _ShowPlayer {
 // Text only, with nothing else shown
 export interface ShowPlayerPrompt extends _ShowPlayer {
 	type: ShowPlayerType.Prompt;
-	data: null
+	// Fills in the secret text on this reminder of the waking character (eg the Mezepheles' word); null if there's nothing to fill in
+	data: {
+		fromReminder: string;
+	} | null
 }
 
 export interface ShowPlayerYouAre extends _ShowPlayer {

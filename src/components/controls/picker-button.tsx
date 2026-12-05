@@ -11,6 +11,7 @@ interface Props {
 	label: string;
 	// Read out by VoiceOver when the list opens
 	title: string;
+	type?: 'default' | 'quiet';
 	icon?: LucideIcon;
 	iconOnly?: boolean;
 	options: { id: string, label: ReactNode }[];
@@ -45,7 +46,7 @@ export const PickerButton = (props: Props) => {
 		<Popover
 			open={open}
 			label={props.title}
-			anchor={<Button icon={props.icon ?? ChevronDown} iconOnly={props.iconOnly} label={props.label} disabled={props.disabled} onClick={() => setOpen(value => !value)} />}
+			anchor={<Button type={props.type} icon={props.icon ?? ChevronDown} iconOnly={props.iconOnly} label={props.label} disabled={props.disabled} onClick={() => setOpen(value => !value)} />}
 			onClose={close}
 		>
 			<div ref={list} {...stylex.props(styles.list)}>

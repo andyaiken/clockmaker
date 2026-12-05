@@ -9,6 +9,7 @@ import { Multiline } from '../../controls/multiline.tsx';
 import { Segmented } from '../../controls/segmented.tsx';
 import { StepList } from './step-list.tsx';
 import { Text } from '../../controls/text.tsx';
+import { TextBox } from '../../controls/textbox.tsx';
 import { Toggle } from '../../controls/toggle.tsx';
 import { TypeChips } from './type-chips.tsx';
 
@@ -47,6 +48,12 @@ export const EffectEditor = (props: { character: Character, effect: Effect, onCh
 					<Toggle label='From execution' checked={e.data.fromExecution} onChange={value => update({ ...e.data, fromExecution: value })} />
 					<Toggle label='From dying at night' checked={e.data.fromMurder} onChange={value => update({ ...e.data, fromMurder: value })} />
 				</FieldRow>
+			);
+		case EffectType.HasSecret:
+			return (
+				<Field label='What the text is' hint='You choose the text itself during setup'>
+					<TextBox value={e.data.label} placeholder='eg Secret word' maxLength={HomebrewCharacterLogic.nameLength} onChange={label => update({ ...e.data, label: label })} />
+				</Field>
 			);
 		case EffectType.HasVoteModified:
 		case EffectType.HasWinCondition:

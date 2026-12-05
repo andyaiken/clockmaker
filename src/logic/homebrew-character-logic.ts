@@ -1,14 +1,15 @@
 import type { BagModifier, PlayerModifier } from '../models/modifier';
+import type { CharacterChange, ChoiceOutcome, ShowPlayer } from '../models/show-player';
 import { AbilityStyle } from '../enums/ability-style';
 import { BagAdjustmentType } from '../enums/bag-adjustment-type';
 import type { Character } from '../models/character';
 import { CharacterLogic } from './character-logic';
+import { EffectType } from '../enums/effect-type';
 import { Factory } from './factory';
 import type { Game } from '../models/game';
 import { ModifierType } from '../enums/modifier-type';
 import { RoleType } from '../enums/role-type';
 import type { Script } from '../models/script';
-import type { ShowPlayer } from '../models/show-player';
 import { ShowPlayerType } from '../enums/show-player-type';
 import { Utility } from '../utils/utility';
 
@@ -166,8 +167,47 @@ export class HomebrewCharacterLogic {
 		};
 	};
 
+	// Takes the reminder away, along with every step that refers to it (on the character's own wakes,
+	// and on the wakes of its other reminders) and every alert about the players marked with it
 	static removeReminder = (character: Character, id: string): Character => {
-		return { ...character, modifiers: character.modifiers.filter(m => m.id !== id) };
+		const clean = (steps: ShowPlayer[]) => steps.map(step => HomebrewCharacterLogic.removeStepReminder(step, id));
+		return {
+			...character,
+			...(character.alerts ? { alerts: character.alerts.filter(a => !((a.subject.type === 'reminder') && (a.subject.modifierID === id))) } : {}),
+			wakesFirstNight: clean(character.wakesFirstNight),
+			wakesOtherNights: clean(character.wakesOtherNights),
+			modifiers: character.modifiers
+				.filter(m => m.id !== id)
+				.map(m => m.type === ModifierType.PlayerModifier
+					? { ...m, data: { ...m.data, effects: m.data.effects.map(e => e.type === EffectType.IsWoken ? { ...e, data: { ...e.data, show: clean(e.data.show) } } : e) } }
+					: m)
+		};
+	};
+
+	// A step with no reference to this reminder; a choice whose outcome placed it no longer has an outcome
+	static removeStepReminder = (step: ShowPlayer, id: string): ShowPlayer => {
+		const outcome = (o: ChoiceOutcome | null | undefined): ChoiceOutcome | null => {
+			if (!o || (o.modifierID === id)) {
+				return null;
+			}
+			return o.inOrder ? { ...o, inOrder: o.inOrder.filter(r => r !== id) } : o;
+		};
+		const change = (c: CharacterChange | null | undefined): CharacterChange | null =>
+			(c?.type === 'swap_with_demon') && (c.modifierID === id) ? { ...c, modifierID: null } : (c ?? null);
+
+		switch (step.type) {
+			case ShowPlayerType.Prompt:
+				return step.data?.fromReminder === id ? { ...step, data: null } : step;
+			case ShowPlayerType.Character:
+				return step.data.fromReminder === id ? { ...step, data: { ...step.data, fromReminder: null } } : step;
+			case ShowPlayerType.Player:
+				return { ...step, data: { ...step.data, fromReminders: step.data.fromReminders.filter(r => r !== id) } };
+			case ShowPlayerType.ChoosePlayers:
+			case ShowPlayerType.ChooseCharacters:
+				return { ...step, data: { ...step.data, outcome: outcome(step.data.outcome), change: change(step.data.change) } } as ShowPlayer;
+			default:
+				return step;
+		}
 	};
 
 	static changesSetup = (character: Character) => {
@@ -238,7 +278,7 @@ export class HomebrewCharacterLogic {
 
 	// Where a character is used: a character can't be deleted while anything uses it
 	static getUses = (character: Character, scripts: Script[], game: Game | null): string[] => {
-		const uses = scripts.filter(s => s.characterIDs.includes(character.id)).map(s => s.name || 'Unnamed script');
+		const uses = scripts.filter(s => [ ...s.characterIDs, ...(s.otherCharacterIDs ?? []) ].includes(character.id)).map(s => s.name || 'Unnamed script');
 		const inGame = game && [
 			...game.script.characterIDs,
 			...game.players.flatMap(p => p.character ? [ p.character.id ] : []),

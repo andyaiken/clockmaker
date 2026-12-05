@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
-import { ChevronRight, Dices, Drama, type LucideIcon, Tags, Undo2, UserPen } from 'lucide-react';
+import { ChevronRight, Dices, Drama, ListChecks, type LucideIcon, Tags, Undo2, UserPen, View } from 'lucide-react';
 import { Fragment, useState } from 'react';
 import { NightRail, type RailItem } from '../night-sidebar/night-rail.tsx';
 import { palette, radius, space } from '../../../../../tokens.stylex.ts';
@@ -27,6 +27,8 @@ import { Spacer } from '../../../../controls/spacer.tsx';
 import { TargetOutline } from '../../../../controls/target-outline.tsx';
 import { Text } from '../../../../controls/text.tsx';
 import { TextBox } from '../../../../controls/textbox.tsx';
+import { WhalePickOverlay } from '../../../reveal/reveal-overlay/whale-pick-overlay.tsx';
+import { createPortal } from 'react-dom';
 
 interface Props {
 	game: Game;
@@ -118,6 +120,8 @@ export const SetupSection = (props: Props) => {
 
 	// Opens on the first step that isn't done yet, then stays where the Storyteller puts it
 	const [ step, setStep ] = useState<Step>(() => steps.find(s => !done[ s.id ])?.id ?? 'reminders');
+	// Whale Buffet: the seat whose type and choices are on screen for its player
+	const [ showingID, setShowingID ] = useState<string | null>(null);
 
 	if (props.game.phase.type !== PhaseType.Setup) {
 		return null;
@@ -259,7 +263,7 @@ export const SetupSection = (props: Props) => {
 						</Callout>
 					))
 				}
-				<Text>Record the character each player picks, from the type their seat was dealt. To change a seat&apos;s type, edit the player.</Text>
+				<Text>Record the character each player picks, from the type their seat was dealt{whale ? ', or show them the iPad to pick for themselves' : ''}. To change a seat&apos;s type, edit the player.</Text>
 				<Text type='dimmed'>{SetupLogic.countDealtRoles(props.game).map(({ role, count }) => `${count} ${count === 1 ? role : CharacterLogic.getPlural(role)}`).join(', ')}</Text>
 				<div {...stylex.props(styles.picks)}>
 					{
@@ -271,29 +275,45 @@ export const SetupSection = (props: Props) => {
 										<Text>{player.name}</Text>
 										<Text type='dimmed'>{player.dealtRole ?? 'No type'}</Text>
 									</div>
-									<PickerButton
-										label={player.character?.name ?? 'Not picked'}
-										title={`${player.name} picks`}
-										layout='compact-grid'
-										options={options.map(c => {
-											// Two players can pick the same character, so one that's taken is still offered, but says who has it
-											const others = BuffetLogic.getPickedBy(props.game, c.id).filter(p => p.id !== player.id);
-											return { id: c.id, label: others.length > 0 ? <ListPickerLabel title={c.name} subtitle={`Picked by ${others.map(p => p.name).join(', ')}`} /> : c.name };
-										})}
-										selectedID={player.character?.id ?? null}
-										disabled={options.length === 0}
-										onChange={id => props.onChange(SetupLogic.pickCharacter(props.game, player.id, id === player.character?.id ? null : id))}
-									/>
 									{
-										whale && player.character ?
-											<Button
-												type='quiet'
-												icon={Undo2}
-												iconOnly={true}
-												label={`Ask ${player.name} to reconsider the ${player.character.name}`}
-												onClick={() => props.onChange(BuffetLogic.askToReconsider(props.game, player.id))}
-											/>
-											: <span />
+										player.character ?
+											<>
+												<Text>{player.character.name}</Text>
+												<Button
+													type='quiet'
+													icon={Undo2}
+													iconOnly={true}
+													label={`Ask ${player.name} to reconsider the ${player.character.name}`}
+													onClick={() => props.onChange(BuffetLogic.askToReconsider(props.game, player.id))}
+												/>
+											</>
+											:
+											<>
+												<Button
+													type='quiet'
+													icon={View}
+													iconOnly={true}
+													label={`Show ${player.name} their type and let them pick`}
+													disabled={options.length === 0}
+													onClick={() => setShowingID(player.id)}
+												/>
+												<PickerButton
+													type='quiet'
+													icon={ListChecks}
+													iconOnly={true}
+													label={`Record ${player.name}'s pick`}
+													title={`${player.name} picks`}
+													layout='compact-grid'
+													options={options.map(c => {
+														// Two players can pick the same character, so one that's taken is still offered, but says who has it
+														const others = BuffetLogic.getPickedBy(props.game, c.id).filter(p => p.id !== player.id);
+														return { id: c.id, label: others.length > 0 ? <ListPickerLabel title={c.name} subtitle={`Picked by ${others.map(p => p.name).join(', ')}`} /> : c.name };
+													})}
+													selectedID={null}
+													disabled={options.length === 0}
+													onChange={id => props.onChange(SetupLogic.pickCharacter(props.game, player.id, id))}
+												/>
+											</>
 									}
 								</Fragment>
 							);
@@ -302,6 +322,11 @@ export const SetupSection = (props: Props) => {
 				</div>
 				{uncast === 0 ? <Callout type='information'>Every player has a character.</Callout> : null}
 				{whale ? getWhaleChecks() : null}
+				{
+					showingID ?
+						createPortal(<WhalePickOverlay game={props.game} playerID={showingID} onChange={props.onChange} onClose={() => setShowingID(null)} />, document.body)
+						: null
+				}
 			</>
 		);
 	};
@@ -400,7 +425,7 @@ export const SetupSection = (props: Props) => {
 						</div>
 					</TargetOutline>
 					{
-						(modifier.data.chooseCharacterInBag ? [] : GameLogic.getCharacterEffects(modifier)).map(effect => (
+						(GameLogic.isChosenInBag(modifier) ? [] : GameLogic.getCharacterEffects(modifier)).map(effect => (
 							<Chips
 								key={effect.id}
 								options={GameLogic.getCharacterEffectOptions(props.game, effect.data.restrictions).map(c => ({ id: c.id, label: c.name, role: c.role }))}
@@ -417,6 +442,17 @@ export const SetupSection = (props: Props) => {
 										props.onSetupSelectionChange(null);
 									}
 								}}
+							/>
+						))
+					}
+					{
+						GameLogic.getSecretEffects(modifier).map(effect => (
+							<TextBox
+								key={effect.id}
+								value={effect.data.text}
+								placeholder={`${effect.data.label || 'Secret'} (optional)`}
+								maxLength={100}
+								onChange={value => props.onChange(GameLogic.setEffectSecret(props.game, owner.id, modifier.id, effect.id, value))}
 							/>
 						))
 					}

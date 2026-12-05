@@ -34,6 +34,7 @@ import { Segmented } from '../controls/segmented';
 import { Spacer } from '../controls/spacer';
 import { Stepper } from '../controls/stepper';
 import { Text } from '../controls/text';
+import { TextBox } from '../controls/textbox';
 import { Toggle } from '../controls/toggle';
 import { Utility } from '../../utils/utility';
 
@@ -527,6 +528,7 @@ export const SetupPage = (props: Props) => {
 		const update = (changes: Partial<DraftSettings>) => setDraftSettings({ ...settings, ...changes });
 		const hidden = DraftLogic.getHiddenInPool(script);
 		const torExcluded = DraftLogic.getTorExcludedInPool(script);
+		const torLoricID = 'tor';
 		// Each seat sees three characters and may see more after mulligans, so a pool with fewer than three per seat of a type will run short
 		const small = DraftLogic.isPoolSmall(script, counts.counts, settings);
 		return (
@@ -612,9 +614,13 @@ export const SetupPage = (props: Props) => {
 				</Spacer>
 				<Toggle
 					label='Tor'
-					description='Draft cards show how each ability is used, eg Each Night* or Once per Game, and some characters leave the pool.'
+					description='Players draft blind: cards show only how each ability is used, eg Each Night* or Once per Game. Some characters leave the pool.'
 					checked={settings.tor}
-					onChange={value => update({ tor: value })}
+					onChange={value => {
+						update({ tor: value });
+						// The Tor Loric comes and goes with the switch, so the grimoire shows the game is played with it
+						setOtherIDs(ids => value ? (ids.includes(torLoricID) ? ids : [ ...ids, torLoricID ]) : ids.filter(id => id !== torLoricID));
+					}}
 				/>
 				{
 					settings.tor && (torExcluded.length > 0) ?
@@ -801,6 +807,26 @@ export const SetupPage = (props: Props) => {
 																	selectedIDs={choice ? [ selected ] : []}
 																	onToggle={id => setBagChoices(choices => bagIDs.map((_, n) => n === index
 																		? { ...choices[n], [effect.id]: selected === id ? '' : id }
+																		: choices[n] ?? {}))}
+																/>
+															</Spacer>
+														</Expander>
+													</section>
+												);
+											})}
+											{SetupLogic.getBagSecretEffects(character).map(({ modifier, effect }) => {
+												const text = bagChoices[index]?.[effect.id] ?? '';
+												return (
+													<section key={`${modifier.id}-${effect.id}`} {...stylex.props(styles.bagChoice)}>
+														<Expander label={`Choose ${(effect.data.label || 'secret').toLowerCase()}`} secondary={text.trim() ? `“${text.trim()}”` : 'Optional'}>
+															<Spacer>
+																<Text>{modifier.data.text}</Text>
+																<TextBox
+																	value={text}
+																	placeholder='Leave blank to choose it later'
+																	maxLength={100}
+																	onChange={value => setBagChoices(choices => bagIDs.map((_, n) => n === index
+																		? { ...choices[n], [effect.id]: value }
 																		: choices[n] ?? {}))}
 																/>
 															</Spacer>

@@ -4,18 +4,11 @@ import { type ReactNode, useSyncExternalStore } from 'react';
 import { type Seat, SeatRing } from './panels/seat-ring';
 import { font, palette, space } from '../tokens.stylex';
 import { Button } from './controls/button';
-import { ClockMechanism } from './panels/clock-mechanism/clock-mechanism';
 import { RefreshCw } from 'lucide-react';
-import clockRing from '../assets/clock-ring.svg';
 
 interface Props {
 	children: ReactNode;
 }
-
-const rotateClockRing = stylex.keyframes({
-	from: { transform: 'rotate(-5.625deg)' },
-	to: { transform: 'rotate(354.375deg)' }
-});
 
 const styles = stylex.create({
 	page: {
@@ -37,21 +30,6 @@ const styles = stylex.create({
 		width: 'min(640px, 80vw, 70vh)',
 		aspectRatio: '1 / 1',
 		pointerEvents: 'none'
-	},
-	ring: {
-		position: 'absolute',
-		left: '26%', // The middle of the seat ring, as in seat-ring.tsx
-		top: '26%',
-		width: '48%',
-		height: '48%',
-		transform: 'rotate(-5.625deg)',
-		animationName: {
-			'default': rotateClockRing,
-			'@media (prefers-reduced-motion: reduce)': 'none'
-		},
-		animationDuration: '60s',
-		animationTimingFunction: 'linear',
-		animationIterationCount: 'infinite'
 	},
 	message: {
 		maxWidth: '32rem',
@@ -96,12 +74,6 @@ export const LoadingScreen = (props: Props) => {
 				<SeatRing
 					seats={state.items.map(getSeat)}
 					topSeat={0}
-					centre={
-						<>
-							<ClockMechanism />
-							<img src={clockRing} alt='' {...stylex.props(styles.ring)} />
-						</>
-					}
 				/>
 			</div>
 			{

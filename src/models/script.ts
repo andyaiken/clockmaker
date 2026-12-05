@@ -12,4 +12,6 @@ export interface Script {
 	// Custom rules, which the Storyteller explains at the start (the Bootlegger's rules); missing from scripts saved before rules existed
 	rules?: string[];
 	characterIDs: string[];
+	// Fabled and Loric the script calls for, added to the game at setup; missing from scripts saved before they could be listed
+	otherCharacterIDs?: string[];
 }

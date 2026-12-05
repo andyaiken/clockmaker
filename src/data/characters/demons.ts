@@ -759,7 +759,8 @@ export const Demons: Character[] = [
 		wakesFirstNight: [
 			Factory.createShowPlayerPrompt({
 				id: 'yaggababble_first_1',
-				text: 'Your secret phrase is…'
+				text: 'Your secret phrase is…',
+				fromReminder: 'yaggababble_phrase'
 			})
 		],
 		wakesOtherNights: [
@@ -769,6 +770,20 @@ export const Demons: Character[] = [
 			})
 		],
 		modifiers: [
+			Factory.createPlayerModifier({
+				id: 'yaggababble_phrase',
+				label: 'Secret phrase',
+				type: 'self',
+				setup: 'yes',
+				chooseInBag: true,
+				text: 'Choose the Yaggababble\'s secret phrase.',
+				effects: [
+					Factory.createEffectHasSecret({
+						id: 'yaggababble_phrase_secret',
+						label: 'Secret phrase'
+					})
+				]
+			}),
 			Factory.createPlayerModifier({
 				id: 'yaggababble_dead',
 				label: 'Dead',

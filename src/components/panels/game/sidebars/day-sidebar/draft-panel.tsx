@@ -194,18 +194,38 @@ export const DraftPanel = (props: Props) => {
 							<>
 								<Text>{player.name} picked the {picked.name}.</Text>
 								<div {...stylex.props(styles.buttons)}>
-									<Button type='primary' icon={Check} label={`Accept the ${picked.name}`} onClick={() => props.onChange(DraftLogic.accept(game, player.id))} />
-									<Button icon={RotateCcw} label='Redraft' onClick={() => props.onChange(DraftLogic.redraft(game, player.id))} />
-									<Button type='quiet' icon={SkipForward} label='Skip' onClick={() => props.onChange(DraftLogic.setSkipped(game, player.id, true))} />
+									<Button type='primary' icon={Check} label='Accept' description={`Accept the ${picked.name}`} onClick={() => props.onChange(DraftLogic.accept(game, player.id))} />
+									<Button type='quiet' icon={RotateCcw} iconOnly={true} label='Redraft' onClick={() => props.onChange(DraftLogic.redraft(game, player.id))} />
+									<Button type='quiet' icon={SkipForward} iconOnly={true} label='Skip' onClick={() => props.onChange(DraftLogic.setSkipped(game, player.id, true))} />
 								</div>
 							</>
 							:
 							<>
 								{
 									!offer ?
-										<>
+										(
+											seat.pinnedIDs.length > 0 ?
+												<>
+													<Text type='dimmed'>Always offered. Deselect one to stop rigging it.</Text>
+													<Chips
+														options={seat.pinnedIDs.map(id => ({ id: id, label: CharacterLogic.getName(id), role: CharacterLogic.getCharacter(id).role }))}
+														selectedIDs={seat.pinnedIDs}
+														onToggle={id => props.onChange(DraftLogic.setPinned(game, player.id, seat.pinnedIDs.filter(x => x !== id)))}
+													/>
+												</>
+												: null
+										)
+										: <Text type='dimmed'>The offer is waiting for {player.name}.</Text>
+								}
+								<div {...stylex.props(styles.buttons)}>
+									<Button type='primary' icon={View} label={offer ? `Show ${player.name} again` : `Show to ${player.name}`} onClick={() => show(player.id)} />
+									{offer ? <Button icon={RotateCcw} label='Withdraw the offer' onClick={() => props.onChange(DraftLogic.redraft(game, player.id))} /> : null}
+									{
+										!offer ?
 											<PickerButton
+												type='quiet'
 												icon={Pin}
+												iconOnly={true}
 												label='Rig the offer'
 												title={`Always offer ${player.name}`}
 												layout='compact-grid'
@@ -214,25 +234,9 @@ export const DraftPanel = (props: Props) => {
 												disabled={candidates.length === 0}
 												onChange={id => props.onChange(DraftLogic.setPinned(game, player.id, [ ...seat.pinnedIDs, id ]))}
 											/>
-											{
-												seat.pinnedIDs.length > 0 ?
-													<>
-														<Text type='dimmed'>Always offered. Deselect one to stop rigging it.</Text>
-														<Chips
-															options={seat.pinnedIDs.map(id => ({ id: id, label: CharacterLogic.getName(id), role: CharacterLogic.getCharacter(id).role }))}
-															selectedIDs={seat.pinnedIDs}
-															onToggle={id => props.onChange(DraftLogic.setPinned(game, player.id, seat.pinnedIDs.filter(x => x !== id)))}
-														/>
-													</>
-													: null
-											}
-										</>
-										: <Text type='dimmed'>The offer is waiting for {player.name}.</Text>
-								}
-								<div {...stylex.props(styles.buttons)}>
-									<Button type='primary' icon={View} label={offer ? `Show ${player.name} again` : `Show to ${player.name}`} onClick={() => show(player.id)} />
-									{offer ? <Button icon={RotateCcw} label='Withdraw the offer' onClick={() => props.onChange(DraftLogic.redraft(game, player.id))} /> : null}
-									<Button type='quiet' icon={SkipForward} label='Skip' onClick={() => props.onChange(DraftLogic.setSkipped(game, player.id, true))} />
+											: null
+									}
+									<Button type='quiet' icon={SkipForward} iconOnly={true} label='Skip' onClick={() => props.onChange(DraftLogic.setSkipped(game, player.id, true))} />
 								</div>
 								{
 									exhaustedID === player.id ?

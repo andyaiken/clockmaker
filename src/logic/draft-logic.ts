@@ -682,7 +682,7 @@ export class DraftLogic {
 		const copy = Utility.copy(hidden);
 		return {
 			...copy,
-			modifiers: copy.modifiers.map(m => (m.type === ModifierType.PlayerModifier) && m.data.chooseCharacterInBag
+			modifiers: copy.modifiers.map(m => (m.type === ModifierType.PlayerModifier) && GameLogic.isChosenInBag(m)
 				? { ...m, data: { ...m.data, effects: m.data.effects.map(e => e.type === EffectType.BelievesTheyAre ? { ...e, data: { ...e.data, characterID: believedID } } : e) } }
 				: m)
 		};

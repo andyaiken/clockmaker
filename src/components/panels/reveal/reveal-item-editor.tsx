@@ -1,6 +1,7 @@
 import type { RevealContent, RevealItem } from '../../../models/reveal';
 import { AlignmentType } from '../../../enums/alignment-type';
 import { Chips } from '../../controls/chips';
+import { Expander } from '../../controls/expander';
 import type { Game } from '../../../models/game';
 import { GameLogic } from '../../../logic/game-logic';
 import { RevealLogic } from '../../../logic/reveal-logic';
@@ -26,6 +27,21 @@ export const RevealItemEditor = (props: Props) => {
 	const characterOptions = characters.map(c => ({ id: c.id, label: c.name, role: c.role }));
 	const playerOptions = props.game.players.map(p => ({ id: p.id, label: p.name, secondary: p.character?.name, role: p.character?.role ?? null }));
 
+	// A long list of characters (eg every character in the game) sits in an expander, which says what's selected while it's closed;
+	// a short one (eg just the Demons) is shown as it is
+	const getCharacterChips = (options: typeof characterOptions, selectedIDs: string[], onToggle: (id: string) => void) => {
+		const chips = <Chips options={options} selectedIDs={selectedIDs} onToggle={onToggle} />;
+		if (options.length <= 12) {
+			return chips;
+		}
+		const selected = options.filter(o => selectedIDs.includes(o.id)).map(o => o.label);
+		return (
+			<Expander label={selected.length > 0 ? selected.join(', ') : 'Choose a character'} secondary={`${options.length} characters`}>
+				{chips}
+			</Expander>
+		);
+	};
+
 	const setContent = (content: RevealContent) => {
 		props.onChange({ ...props.item, content: content });
 	};
@@ -39,11 +55,7 @@ export const RevealItemEditor = (props: Props) => {
 			case 'you_are':
 				return (
 					<>
-						<Chips
-							options={characterOptions}
-							selectedIDs={content.characterID ? [ content.characterID ] : []}
-							onToggle={id => setContent({ ...content, characterID: content.characterID === id ? null : id })}
-						/>
+						{getCharacterChips(characterOptions, content.characterID ? [ content.characterID ] : [], id => setContent({ ...content, characterID: content.characterID === id ? null : id }))}
 						<Segmented
 							options={[
 								{ id: 'none', label: 'No alignment' },
@@ -56,13 +68,7 @@ export const RevealItemEditor = (props: Props) => {
 					</>
 				);
 			case 'characters':
-				return (
-					<Chips
-						options={characterOptions}
-						selectedIDs={content.characterIDs}
-						onToggle={id => setContent({ ...content, characterIDs: Utility.toggle(content.characterIDs, id) })}
-					/>
-				);
+				return getCharacterChips(characterOptions, content.characterIDs, id => setContent({ ...content, characterIDs: Utility.toggle(content.characterIDs, id) }));
 			case 'players':
 				return (
 					<Chips
@@ -111,11 +117,7 @@ export const RevealItemEditor = (props: Props) => {
 				return (
 					<>
 						<Text type='h3'>{RevealLogic.getChoiceLabel(content.characterIDs.length, content.min, content.max)}</Text>
-						<Chips
-							options={options}
-							selectedIDs={content.characterIDs}
-							onToggle={id => setContent({ ...content, characterIDs: Utility.toggle(content.characterIDs, id) })}
-						/>
+						{getCharacterChips(options, content.characterIDs, id => setContent({ ...content, characterIDs: Utility.toggle(content.characterIDs, id) }))}
 					</>
 				);
 			}

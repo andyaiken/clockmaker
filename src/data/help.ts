@@ -90,8 +90,9 @@ export const HelpContent: HelpSection[] = [
 					'"Fill the rest randomly" completes the bag and the bluffs without putting chosen out-of-play characters in the bag.',
 					'To use different numbers of each character type (eg for a script whose custom rules call for one Outsider), turn on "Adjust the counts". Changes go on top of characters like the Baron, and a re-rack keeps them.',
 					'Characters that change the bag, like the Baron, change the rows of dots and say why.',
-					'Open Fabled and Loric at the bottom right to add any to the game.',
+					'Open Fabled and Loric at the bottom right to add any to the game. Any the script lists are already chosen.',
 					'Open Choose character beneath the Drunk, Lunatic, Marionette, Alchemist or Boffin to make their choice. If the bag changes, you may need to choose again.',
+					'Open Choose secret word beneath the Mezepheles (or Choose secret phrase beneath the Yaggababble) to choose it now. It\'s optional: leave it blank to choose it later in Add Reminders, or on the night. When it\'s chosen, the first night shows it to the player, and it shows on their reminder.',
 					'Start is ready once the bag is full and these choices are made.'
 				],
 				screenshot: 'setup-bag'
@@ -103,7 +104,7 @@ export const HelpContent: HelpSection[] = [
 				steps: [
 					'Player Names: type each player\'s name in seat order, clockwise from seat 1. Return moves to the next seat.',
 					'Assign Characters: tap a character, then a seat, to seat that character; or assign the rest randomly. Outlined seats keep seating rules possible.',
-					'Add Reminders: tap a setup reminder (like the Washerwoman\'s Townsfolk), then the seat it belongs on. Some reminders also ask for a character.',
+					'Add Reminders: tap a setup reminder (like the Washerwoman\'s Townsfolk), then the seat it belongs on. Some reminders also ask for a character, or let you type a secret word.',
 					'Begin Game, at the bottom of the panel, is ready once every character is seated and any setup reminders are placed.'
 				],
 				screenshot: 'seating'
@@ -132,9 +133,10 @@ export const HelpContent: HelpSection[] = [
 				summary: 'Each player chooses any character of the type they were dealt. Record their choices in the phase panel\'s Record Picks step.',
 				steps: [
 					'Choose the bluffs while setting up, or fill them randomly. A bluff that a player then picks gets a warning, with Redraw to swap it.',
-					'In Record Picks, tap Not picked beside a player to record their choice. A character someone else has picked is still offered, and says who has it.',
+					'In Record Picks, tap the list beside a player to record their choice yourself. A character someone else has picked is still offered, and says who has it.',
+					'Or let the player pick for themselves: tap the eye beside them and hand them the iPad (see Letting a player pick).',
 					'The Atheist, Engineer and Pit-Hag are never offered, nor are the Drunk, Lunatic and Marionette. Only a player dealt the Demon can pick the Summoner.',
-					'If a choice won\'t be fun, tap the arrow beside it to ask the player to reconsider. Their choice is cleared, and on Night 1 the Minions and Demon learn which characters were reconsidered, even in a game of 5 or 6. Deselect a character under Reconsidered to keep it from them.',
+					'If a choice won\'t be fun, tap the undo arrow beside it to ask the player to reconsider. Their choice is cleared, and on Night 1 the Minions and Demon learn which characters were reconsidered, even in a game of 5 or 6. Deselect a character under Reconsidered to keep it from them.',
 					'When more than one player picks the same character, one or more of them might be drunk: select those players to put your Drunk reminder on them.',
 					'Setup reminders, like the Fortune Teller\'s red herring, are placed as usual in Add Reminders once every player has a character.'
 				],
@@ -144,6 +146,21 @@ export const HelpContent: HelpSection[] = [
 					'Players are already sitting down, so a seating rule (eg the Marionette next to the Demon) can\'t be arranged. If one isn\'t met, you\'ll see a warning.'
 				],
 				screenshot: 'buffet-picks'
+			},
+			{
+				id: 'whale-pick',
+				title: 'Letting a player pick',
+				summary: 'Tap the eye beside a player in Record Picks and hand them the iPad. It tells them the type they were dealt, like "You are a Townsfolk", and shows every character of that type to choose from.',
+				steps: [
+					'The characters are cards in a row, each with its ability. Swipe sideways to see them all, tap one, then confirm it.',
+					'Once they confirm, the screen says to pass the iPad back. Tap it to close, so the next player doesn\'t see the pick.'
+				],
+				tips: [
+					'The cards don\'t say who else has picked a character, so players can\'t learn each other\'s choices.',
+					'With the hand-over screen turned on in Settings, it starts with a screen naming who to hand the iPad to.',
+					'Press Escape to close it without a pick. Opening it again for a player who has picked starts with their pick chosen.'
+				],
+				screenshot: 'whale-pick'
 			},
 			{
 				id: 'sushi-setup',
@@ -157,7 +174,7 @@ export const HelpContent: HelpSection[] = [
 					'Linked characters, like the Huntsman and the Damsel: with Adds, drafting one gives the other to a seat still to draft; with Needs, one is only offered once the other is in play.',
 					'Duplicates: whether a character already drafted can be offered again, and how often.',
 					'Hidden characters: the Drunk, Lunatic and Marionette are never offered, but you can make a player one of them during the draft. Turn off any you don\'t want.',
-					'Tor: each draft card says how the character\'s ability is used, like Each Night* or Once per Game. The Magician, Poppy Grower, Heretic and Zealot leave the pool; turn any of them back on to keep it. You might also want to take the Princess and the Golem out.'
+					'Tor: players draft blind. Each draft card shows only the type and how the ability is used, like Each Night* or Once per Game, not the character\'s name or ability. The Magician, Poppy Grower, Heretic and Zealot leave the pool; turn any of them back on to keep it. You might also want to take the Princess and the Golem out.'
 				],
 				screenshot: 'setup-draft'
 			},
@@ -166,7 +183,7 @@ export const HelpContent: HelpSection[] = [
 				title: 'Drafting a character',
 				summary: 'Show to Player puts their offer on screen. They tap a character, then confirm it, or swap the offer for fewer new choices.',
 				steps: [
-					'Each card shows the character\'s ability, so the player can choose without the script.',
+					'Each card shows the character\'s ability, so the player can choose without the script. With Tor, it shows only how the ability is used.',
 					'Once they confirm, the screen says to pass the iPad back. Tap it to close, so the next player doesn\'t see the pick.'
 				],
 				tips: [
@@ -180,8 +197,8 @@ export const HelpContent: HelpSection[] = [
 				title: 'Running the draft',
 				summary: 'The Draft step in the phase panel goes through the seats in order, clockwise from the top of the grimoire. The seat drafting now is lit up on the circle.',
 				steps: [
-					'Before showing the offer, you can rig it: characters you choose are always offered to that seat.',
-					'Once the player has picked, Accept it, Redraft for a new offer, or Skip the seat to set its character yourself by editing the player.',
+					'Before showing the offer, you can rig it with the pin button: characters you choose are always offered to that seat.',
+					'Once the player has picked, Accept it. Or use the buttons beside it: Redraft (the circular arrow) for a new offer, or Skip the seat to set its character yourself by editing the player.',
 					'A character that changes the counts, like the Baron, asks what to do: apply the change, and the seats still to draft are re-dealt to match, changing as few as possible; or skip it.',
 					'Drunk: once a player has drafted a Townsfolk, you can make them the Drunk. They believe they are what they drafted, and their seat takes an Outsider slot.',
 					'Lunatic: mark a seat before it drafts. It\'s offered Demons, and believes it\'s the one it picks.',
@@ -483,6 +500,7 @@ export const HelpContent: HelpSection[] = [
 				title: 'Homebrew scripts',
 				summary: 'New script starts an empty homebrew script. Tap characters on the left to add them and ticked ones on the right to remove them; the counts are compared with what the script type suggests.',
 				tips: [
+					'Fabled and Loric, on the Characters tab, are added to the game when the script is chosen. Script files list them with the other characters, and they\'re kept when you import or share one.',
 					'Custom rules are explained to the players at the start; choosing a script that has them adds the Bootlegger. Likewise, choosing a script with jinxes adds the Djinn.',
 					'Import JSON reads a script file; you can also drop a file onto the page.',
 					'Delete asks first.'
@@ -516,6 +534,7 @@ export const HelpContent: HelpSection[] = [
 					'Character: its name, role, ability, ability style (how the ability is used, eg Each Night*) and almanac link.',
 					'First night and Other nights: whether it wakes, which character it wakes after, and each step when it does: what the player is shown, what they choose, and what happens to who they choose. Some answers can be worked out from the grimoire for you.',
 					'Reminders: each token it puts in the grimoire, who it can go on, when it\'s placed and removed, and what it does to that player (poisoned, protected, woken, and so on).',
+					'A secret word: give it a reminder that goes on this character, is placed in setup, and has a Secret text effect. You choose the word while building the bag, like the Mezepheles\'. Then set a Text only step\'s "Fill in from a reminder" to show the word to the player.',
 					'Alerts: moments the Storyteller should remember this character\'s ability, with an optional condition and message.',
 					'Setup: how it changes the bag, and where players must sit.',
 					'Jinxes: rules that change when it and another character are on the same script.',

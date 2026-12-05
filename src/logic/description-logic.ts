@@ -35,7 +35,9 @@ export class DescriptionLogic {
 		const names = modifier.data.effects
 			.flatMap(e => ((e.type === EffectType.HasTheAbilityOf) || (e.type === EffectType.IsMadAs)) && e.data.characterID ? [ e.data.characterID ] : [])
 			.map(id => DescriptionLogic.describeCharacter(id));
-		return names.length > 0 ? `${label}: ${names.join(', ')}` : label;
+		const secrets = modifier.data.effects.flatMap(e => (e.type === EffectType.HasSecret) && e.data.text.trim() ? [ `“${e.data.text.trim()}”` ] : []);
+		const details = [ ...names, ...secrets ];
+		return details.length > 0 ? `${label}: ${details.join(', ')}` : label;
 	};
 
 	static describeCharacter = (characterID: string) => {
@@ -96,6 +98,8 @@ export class DescriptionLogic {
 				return `Believes they are ${DescriptionLogic.describeChoice(effect.data.characterID, effect.data.restrictions)}`;
 			case EffectType.CanRegisterAs:
 				return `Might register as ${DescriptionLogic.describeTypes(effect.data.registerAs)}${effect.data.onlyToOwner ? ', to this character only' : ''}`;
+			case EffectType.HasSecret:
+				return `${effect.data.label || 'Secret'}: ${effect.data.text.trim() ? `“${effect.data.text.trim()}”` : 'not chosen yet'}`;
 			case EffectType.HasTheAbilityOf:
 				return `Has the ability of ${DescriptionLogic.describeChoice(effect.data.characterID, effect.data.restrictions)}`;
 			case EffectType.IsMadAs:

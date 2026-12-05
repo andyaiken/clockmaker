@@ -132,6 +132,17 @@ export class ScriptLogic {
 		return script.characterIDs.map(id => known.find(c => c.id === id)).filter(c => c !== undefined);
 	};
 
+	// The Fabled and Loric the script calls for. Any ID we no longer know is skipped rather than failing.
+	static getOtherCharacters = (script: Script): Character[] => {
+		const known = CharacterLogic.getCharacters();
+		return (script.otherCharacterIDs ?? []).map(id => known.find(c => c.id === id)).filter(c => c !== undefined);
+	};
+
+	static toggleOtherCharacter = (script: Script, characterID: string): Script => {
+		const ids = script.otherCharacterIDs ?? [];
+		return { ...script, otherCharacterIDs: ids.includes(characterID) ? ids.filter(id => id !== characterID) : ScriptLogic.sortCharacterIDs([ ...ids, characterID ]) };
+	};
+
 	static createHomebrew = (): Script => {
 		return Factory.createScript({
 			id: Utility.guid(),
@@ -150,7 +161,8 @@ export class ScriptLogic {
 			author: script.author,
 			almanac: script.almanac,
 			rules: [ ...ScriptLogic.getRules(script) ],
-			characterIDs: [ ...script.characterIDs ]
+			characterIDs: [ ...script.characterIDs ],
+			otherCharacterIDs: [ ...(script.otherCharacterIDs ?? []) ]
 		});
 	};
 
@@ -177,10 +189,11 @@ export class ScriptLogic {
 		return { ...script, rules: (script.rules ?? []).filter((_, n) => n !== index) };
 	};
 
-	// Fabled and Loric the script calls for, added to those already chosen: the Bootlegger tells the players there are custom rules,
-	// and the Djinn that there are jinxes (both characters of a jinx are on the script)
+	// Fabled and Loric the script calls for, added to those already chosen: those it lists, the Bootlegger to tell the players
+	// there are custom rules, and the Djinn that there are jinxes (both characters of a jinx are on the script)
 	static addSuggestedOtherCharacters = (script: Script, ids: string[]): string[] => {
 		const suggested = [
+			...ScriptLogic.getOtherCharacters(script).map(c => c.id),
 			...(ScriptLogic.getRules(script).length > 0 ? [ 'bootlegger' ] : []),
 			...(CharacterLogic.getJinxes(ScriptLogic.getCharacters(script)).length > 0 ? [ 'djinn' ] : [])
 		];
@@ -203,7 +216,8 @@ export class ScriptLogic {
 		if (rules.length > 0) {
 			meta.bootlegger = rules;
 		}
-		const characters = ScriptLogic.getCharacters(script);
+		// The official format lists Fabled and Loric with the other characters
+		const characters = [ ...ScriptLogic.getCharacters(script), ...ScriptLogic.getOtherCharacters(script) ];
 		const homebrew = characters.filter(c => c.isHomebrew);
 		if (homebrew.length > 0) {
 			meta.grimwright = { characters: homebrew.map(HomebrewCharacterLogic.toDefinition) };
@@ -223,6 +237,7 @@ export class ScriptLogic {
 		const official = CharacterLogic.getOfficialCharacters();
 		const script = ScriptLogic.createHomebrew();
 		const skipped: string[] = [];
+		const others: string[] = [];
 		let hasMeta = false;
 
 		// A script shared from Grimwright carries each homebrew character's full definition in its _meta
@@ -290,6 +305,10 @@ export class ScriptLogic {
 			const character = known.find(c => c.id === officialID);
 			if (!character) {
 				skipped.push(`${name} (unknown character)`);
+			} else if ((character.role === RoleType.Fabled) || (character.role === RoleType.Loric)) {
+				if (!others.includes(character.id)) {
+					others.push(character.id);
+				}
 			} else if (!ScriptLogic.scriptRoles.includes(character.role)) {
 				skipped.push(`${character.name} (${CharacterLogic.getPlural(character.role)} are chosen for each game)`);
 			} else if (!script.characterIDs.includes(character.id)) {
@@ -302,6 +321,7 @@ export class ScriptLogic {
 		}
 
 		script.characterIDs = ScriptLogic.sortCharacterIDs(script.characterIDs);
+		script.otherCharacterIDs = ScriptLogic.sortCharacterIDs(others);
 		return { script: script, characters: characters, skipped: skipped };
 	};
 

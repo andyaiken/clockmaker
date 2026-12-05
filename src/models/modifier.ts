@@ -34,8 +34,9 @@ export interface PlayerModifier extends _Modifier {
 		type: 'self' | 'assigned';
 		// Whether this modifier is placed during setup: 'yes' must be placed before the game can start; 'optional' may be placed
 		setup: 'yes' | 'no' | 'optional';
-		// Character effects on this modifier are chosen while building the bag
-		chooseCharacterInBag?: boolean;
+		// Character and secret effects on this modifier are chosen while building the bag;
+		// a setup reminder on its own character is anyway (see GameLogic.isChosenInBag)
+		chooseInBag?: boolean;
 		// When this modifier is removed from everyone automatically: at the end of the night, at the end of the day, or never
 		expires: 'never' | 'dawn' | 'dusk';
 		text: string;

@@ -136,7 +136,7 @@ export const Outsiders: Character[] = [
 				label: 'Is the Drunk',
 				type: 'self',
 				setup: 'yes',
-				chooseCharacterInBag: true,
+				chooseInBag: true,
 				text: 'Choose a Townsfolk that is not in play: the Drunk believes they are this character.',
 				effects: [
 					Factory.createEffectBelievesTheyAre({
@@ -296,7 +296,7 @@ export const Outsiders: Character[] = [
 				label: 'Is the Lunatic',
 				type: 'self',
 				setup: 'yes',
-				chooseCharacterInBag: true,
+				chooseInBag: true,
 				text: 'Choose a Demon: the Lunatic believes they are this character.',
 				effects: [
 					Factory.createEffectBelievesTheyAre({

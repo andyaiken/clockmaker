@@ -22,7 +22,7 @@ export const ReminderList = (props: Props) => {
 
 	// Reminders sit among the character's other modifiers, so they're changed in place
 	const replace = (reminder: PlayerModifier) => props.onChange({ ...c, modifiers: c.modifiers.map(m => m.id === reminder.id ? reminder : m) });
-	const remove = (index: number) => props.onChange({ ...c, modifiers: c.modifiers.filter(m => m.id !== reminders[ index ].id) });
+	const remove = (index: number) => props.onChange(HomebrewCharacterLogic.removeReminder(c, reminders[ index ].id));
 	const add = () => {
 		const reminder = HomebrewEditorLogic.createReminder(c.id);
 		props.onChange({ ...c, modifiers: [ ...c.modifiers, reminder ] });

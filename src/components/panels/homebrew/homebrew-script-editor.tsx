@@ -3,6 +3,8 @@ import { BookOpen, Plus, ScrollText, Users, X } from 'lucide-react';
 import { Button } from '../../controls/button';
 import type { Character } from '../../../models/character';
 import { CharacterListPanel } from '../script/character-list-panel';
+import { CharacterLogic } from '../../../logic/character-logic';
+import { Chips } from '../../controls/chips';
 import { ConfirmButton } from '../../controls/confirm-button';
 import { EditorLayout } from '../../controls/editor-layout';
 import { Field } from './field';
@@ -50,6 +52,7 @@ export const HomebrewScriptEditor = (props: Props) => {
 	const s = props.script;
 	const update = props.onChange;
 	const on = ScriptLogic.getCharacters(s);
+	const others = ScriptLogic.getOtherCharacters(s);
 
 	const getDetails = () => {
 		return (
@@ -114,6 +117,13 @@ export const HomebrewScriptEditor = (props: Props) => {
 					action='included'
 					onClick={(c: Character) => update(ScriptLogic.removeCharacter(s, c.id))}
 				/>
+				<Text type='h3'>Fabled and Loric</Text>
+				<Text type='dimmed'>Added to the game when this script is chosen</Text>
+				<Chips
+					options={CharacterLogic.getFabledAndLoric().map(c => ({ id: c.id, label: c.name, role: c.role }))}
+					selectedIDs={s.otherCharacterIDs ?? []}
+					onToggle={id => update(ScriptLogic.toggleOtherCharacter(s, id))}
+				/>
 				<Text type='h3'>Add characters</Text>
 				<CharacterListPanel
 					characters={available}
@@ -128,7 +138,7 @@ export const HomebrewScriptEditor = (props: Props) => {
 
 	const sections: { id: Tab, label: string, icon: typeof BookOpen, note?: string }[] = [
 		{ id: 'details', label: 'Details', icon: BookOpen },
-		{ id: 'characters', label: 'Characters', icon: Users, note: String(on.length) },
+		{ id: 'characters', label: 'Characters', icon: Users, note: String(on.length + others.length) },
 		{ id: 'rules', label: 'Rules', icon: ScrollText, note: String(ScriptLogic.getRules(s).length || '') }
 	];
 
@@ -148,7 +158,7 @@ export const HomebrewScriptEditor = (props: Props) => {
 			sections={sections}
 			selectedID={tab}
 			onSelect={id => setTab(id as Tab)}
-			preview={<ScriptPanel script={s} characters={on} jinxCharacters={on} />}
+			preview={<ScriptPanel script={s} characters={[ ...on, ...others ]} jinxCharacters={on} />}
 		>
 			<Text type='h2'>{sections.find(x => x.id === tab)?.label}</Text>
 			{tab === 'details' ? getDetails() : tab === 'characters' ? getCharacters() : getRules()}

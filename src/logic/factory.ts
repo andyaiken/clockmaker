@@ -4,7 +4,7 @@ import type { BagAdjustment, BagAdjustmentAddCharacter, BagAdjustmentAllowDuplic
 import type { BagModifier, Modifier, PlayerModifier, SeatingModifier } from '../models/modifier';
 import type { BuffetRules, Character, Jinx } from '../models/character';
 import type { Day, Nomination } from '../models/day';
-import type { Effect, EffectBelievesTheyAre, EffectCanRegisterAs, EffectHasTheAbilityOf, EffectHasVoteModified, EffectHasWinCondition, EffectIsDrunk, EffectIsMadAs, EffectIsPoisoned, EffectIsProtected, EffectIsWoken, EffectKeepsAbility } from '../models/effect';
+import type { Effect, EffectBelievesTheyAre, EffectCanRegisterAs, EffectHasSecret, EffectHasTheAbilityOf, EffectHasVoteModified, EffectHasWinCondition, EffectIsDrunk, EffectIsMadAs, EffectIsPoisoned, EffectIsProtected, EffectIsWoken, EffectKeepsAbility } from '../models/effect';
 import type { Night, NightStepRecord } from '../models/night';
 import type { SeatingRequirement, SeatingRequirementInLine, SeatingRequirementNeighbours, SeatingRequirementNeighboursSameAlignment } from '../models/seating-requirement';
 import type { AbilityStyle } from '../enums/ability-style';
@@ -28,7 +28,7 @@ import { ShowPlayerType } from '../enums/show-player-type';
 import { Utility } from '../utils/utility';
 
 export class Factory {
-	static createScript = (data: { id: string, name: string, type?: ScriptType, source?: ScriptSource, author?: string, almanac?: string, rules?: string[], characterIDs?: string[] }): Script => {
+	static createScript = (data: { id: string, name: string, type?: ScriptType, source?: ScriptSource, author?: string, almanac?: string, rules?: string[], characterIDs?: string[], otherCharacterIDs?: string[] }): Script => {
 		return {
 			id: data.id,
 			name: data.name,
@@ -37,7 +37,8 @@ export class Factory {
 			author: data.author || '',
 			almanac: data.almanac || '',
 			rules: data.rules || [],
-			characterIDs: data.characterIDs || []
+			characterIDs: data.characterIDs || [],
+			otherCharacterIDs: data.otherCharacterIDs || []
 		};
 	};
 
@@ -178,7 +179,7 @@ export class Factory {
 		};
 	};
 
-	static createPlayerModifier = (data: { id: string, label: string, type: 'self' | 'assigned', setup?: 'yes' | 'no' | 'optional', chooseCharacterInBag?: boolean, expires?: 'never' | 'dawn' | 'dusk', text: string, max?: number | null, restrictions?: (RoleType | AlignmentType | 'not_self')[], effects?: Effect[] }): PlayerModifier => {
+	static createPlayerModifier = (data: { id: string, label: string, type: 'self' | 'assigned', setup?: 'yes' | 'no' | 'optional', chooseInBag?: boolean, expires?: 'never' | 'dawn' | 'dusk', text: string, max?: number | null, restrictions?: (RoleType | AlignmentType | 'not_self')[], effects?: Effect[] }): PlayerModifier => {
 		return {
 			type: ModifierType.PlayerModifier,
 			id: data.id,
@@ -186,7 +187,7 @@ export class Factory {
 			data: {
 				type: data.type,
 				setup: data.setup || 'no',
-				...(data.chooseCharacterInBag ? { chooseCharacterInBag: true } : {}),
+				...(data.chooseInBag ? { chooseInBag: true } : {}),
 				expires: data.expires || 'never',
 				text: data.text,
 				max: data.max === undefined ? 1 : data.max,
@@ -218,6 +219,17 @@ export class Factory {
 			data: {
 				registerAs: data.registerAs || [],
 				onlyToOwner: data.onlyToOwner ?? false
+			}
+		};
+	};
+
+	static createEffectHasSecret = (data: { id: string, label: string }): EffectHasSecret => {
+		return {
+			id: data.id,
+			type: EffectType.HasSecret,
+			data: {
+				label: data.label,
+				text: ''
 			}
 		};
 	};
@@ -317,13 +329,13 @@ export class Factory {
 		};
 	};
 
-	static createShowPlayerPrompt = (data: { id: string, text: string, note?: string }): ShowPlayerPrompt => {
+	static createShowPlayerPrompt = (data: { id: string, text: string, note?: string, fromReminder?: string }): ShowPlayerPrompt => {
 		return {
 			id: data.id,
 			text: data.text || '',
 			note: data.note || '',
 			type: ShowPlayerType.Prompt,
-			data: null
+			data: data.fromReminder ? { fromReminder: data.fromReminder } : null
 		};
 	};
 

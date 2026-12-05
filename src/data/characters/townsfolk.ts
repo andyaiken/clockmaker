@@ -43,7 +43,7 @@ export const Townsfolk: Character[] = [
 				label: 'Is the Alchemist',
 				type: 'self',
 				setup: 'yes',
-				chooseCharacterInBag: true,
+				chooseInBag: true,
 				text: 'Choose a Minion that is not in play: the Alchemist has its ability.',
 				effects: [
 					Factory.createEffectHasTheAbilityOf({

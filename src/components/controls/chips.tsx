@@ -61,16 +61,29 @@ const styles = stylex.create({
 		color: palette.textHighlight,
 		fontWeight: '600'
 	},
+	// An empty ring when off, and a filled disc with a tick when on
 	tick: {
 		flexShrink: 0,
-		opacity: 0.2,
+		boxSizing: 'border-box',
+		width: '16px',
+		height: '16px',
+		display: 'grid',
+		placeItems: 'center',
+		borderRadius: '50%',
+		borderWidth: '1.5px',
+		borderStyle: 'solid',
+		borderColor: 'currentColor',
+		opacity: 0.35,
 		transition: {
-			'default': 'opacity 120ms ease',
+			'default': 'opacity 120ms ease, background-color 120ms ease',
 			'@media (prefers-reduced-motion: reduce)': 'none'
 		}
 	},
 	tickOn: {
-		opacity: 1
+		opacity: 1,
+		borderColor: palette.controlBorderSelected,
+		backgroundColor: palette.controlBorderSelected,
+		color: '#ffffff'
 	},
 	content: {
 		display: 'flex',
@@ -120,7 +133,13 @@ export const Chips = (props: Props) => {
 						style={tinted}
 						onClick={() => props.onToggle(o.id)}
 					>
-						<Check size={14} strokeWidth={2.5} aria-hidden='true' {...stylex.props(styles.tick, on && styles.tickOn)} style={colour ? { color: colour } : undefined} />
+						<span
+							aria-hidden='true'
+							{...stylex.props(styles.tick, on && styles.tickOn)}
+							style={colour ? (on ? { borderColor: colour, backgroundColor: colour } : { color: colour }) : undefined}
+						>
+							{on ? <Check size={11} strokeWidth={3.5} /> : null}
+						</span>
 						<span {...stylex.props(styles.content)}>
 							<span {...stylex.props(styles.label)}>
 								<span {...stylex.props(styles.labelLayer)}>{o.label}</span>

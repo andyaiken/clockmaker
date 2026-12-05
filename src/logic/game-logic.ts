@@ -395,6 +395,37 @@ export class GameLogic {
 		}));
 	};
 
+	// Whether the Storyteller makes this reminder's choices while building the bag: when it says so (eg the Boffin's),
+	// or when it goes on its own character during setup and has a character or text to choose (eg the Drunk's, or a homebrew character's)
+	static isChosenInBag = (modifier: PlayerModifier) => {
+		return !!modifier.data.chooseInBag
+			|| ((modifier.data.type === 'self') && (modifier.data.setup === 'yes')
+				&& modifier.data.effects.some(e => GameLogic.isCharacterEffect(e) || (e.type === EffectType.HasSecret)));
+	};
+
+	static getSecretEffects = (modifier: PlayerModifier) => {
+		return modifier.data.effects.filter(e => e.type === EffectType.HasSecret);
+	};
+
+	// The secret text chosen on this reminder (eg the Mezepheles' word), or null if none has been chosen
+	static getSecretText = (modifier: PlayerModifier | null | undefined) => {
+		const text = modifier ? GameLogic.getSecretEffects(modifier).map(e => e.data.text.trim()).find(t => t !== '') : undefined;
+		return text ?? null;
+	};
+
+	static setEffectSecret = (game: Game, ownerID: string, modifierID: string, effectID: string, text: string): Game => {
+		return GameLogic.updatePlayerModifier(game, ownerID, modifierID, m => ({
+			...m,
+			data: {
+				...m.data,
+				effects: m.data.effects.map(e =>
+					(e.id === effectID) && (e.type === EffectType.HasSecret)
+						? { ...e, data: { ...e.data, text: text } }
+						: e)
+			}
+		}));
+	};
+
 	// The effects of every modifier that has been placed on this player, whoever owns it
 	// Whether a player might register as this alignment or role to everyone: from their own character (eg the Spy or Recluse)
 	// or from a modifier placed on them (eg the Lycanthrope's Faux Paw); effects that only fool their owner are left out

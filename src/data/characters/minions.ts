@@ -70,7 +70,7 @@ export const Minions: Character[] = [
 				label: 'Demon ability',
 				type: 'assigned',
 				setup: 'yes',
-				chooseCharacterInBag: true,
+				chooseInBag: true,
 				text: 'Choose a good character that is not in play: the Demon has its ability.',
 				restrictions: [ RoleType.Demon ],
 				effects: [
@@ -487,7 +487,7 @@ export const Minions: Character[] = [
 				label: 'Is the Marionette',
 				type: 'self',
 				setup: 'yes',
-				chooseCharacterInBag: true,
+				chooseInBag: true,
 				text: 'Choose a good character that is not in play: the Marionette believes they are this character.',
 				effects: [
 					Factory.createEffectBelievesTheyAre({
@@ -555,7 +555,8 @@ export const Minions: Character[] = [
 		wakesFirstNight: [
 			Factory.createShowPlayerPrompt({
 				id: 'mezepheles_first_1',
-				text: 'Your secret word is…'
+				text: 'Your secret word is…',
+				fromReminder: 'mezepheles_word'
 			})
 		],
 		wakesOtherNights: [
@@ -565,6 +566,20 @@ export const Minions: Character[] = [
 			})
 		],
 		modifiers: [
+			Factory.createPlayerModifier({
+				id: 'mezepheles_word',
+				label: 'Secret word',
+				type: 'self',
+				setup: 'yes',
+				chooseInBag: true,
+				text: 'Choose the Mezepheles\' secret word.',
+				effects: [
+					Factory.createEffectHasSecret({
+						id: 'mezepheles_word_secret',
+						label: 'Secret word'
+					})
+				]
+			}),
 			Factory.createPlayerModifier({
 				id: 'mezepheles_turns_evil',
 				label: 'Turns evil',

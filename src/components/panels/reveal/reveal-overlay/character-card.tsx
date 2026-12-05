@@ -12,8 +12,8 @@ interface Props {
 	size: 'standard' | 'compact' | 'offer';
 	// Shown as a pill on the card, when the player is told their alignment
 	alignment?: AlignmentType | null;
-	// Shows how the ability is used, under the role (Sushi Buffet with Tor)
-	showAbilityStyle?: boolean;
+	// Sushi Buffet with Tor: the player drafts blind, so the card shows only the type and how the ability is used
+	abilityStyleOnly?: boolean;
 }
 
 // Cards are drawn on the reveal overlay, which is always dark
@@ -119,16 +119,6 @@ const styles = stylex.create({
 		fontSize: '20px',
 		fontWeight: '700'
 	},
-	style: {
-		marginTop: '10px',
-		padding: '4px 12px',
-		borderRadius: '999px',
-		borderWidth: '1px',
-		borderStyle: 'solid',
-		fontSize: '14px',
-		fontWeight: '700',
-		letterSpacing: '0.04em'
-	},
 	dot: {
 		width: '10px',
 		height: '10px',
@@ -142,6 +132,7 @@ export const CharacterCard = (props: Props) => {
 	const colour = ColourLogic.roleColour(c.role);
 	const standard = props.size === 'standard';
 	const offer = props.size === 'offer';
+	const blind = !!props.abilityStyleOnly;
 	const sizeStyle = { standard: styles.standard, compact: styles.compact, offer: styles.offer }[ props.size ];
 	const mix = (percent: number) => `color-mix(in srgb, ${colour} ${percent}%, transparent)`;
 	// The alignment's colour is good's or evil's, whatever the character's role
@@ -157,17 +148,16 @@ export const CharacterCard = (props: Props) => {
 			}}
 		>
 			<div {...stylex.props(styles.disc, standard ? styles.discStandard : styles.discCompact)} style={{ borderColor: colour, backgroundColor: mix(20) }}>
-				{props.monogram}
+				{blind ? '?' : props.monogram}
 			</div>
 			<div {...stylex.props(styles.role)} style={{ color: colour }}>{c.role}</div>
-			<div {...stylex.props(styles.name, standard ? styles.nameStandard : styles.nameCompact)}>{c.name}</div>
 			{
-				props.showAbilityStyle && c.abilityStyle ?
-					<div {...stylex.props(styles.style)} style={{ color: colour, borderColor: mix(50) }}>{c.abilityStyle}</div>
-					: null
+				blind ?
+					<div {...stylex.props(styles.name, styles.nameCompact)}>{c.abilityStyle ?? 'Unknown'}</div>
+					: <div {...stylex.props(styles.name, standard ? styles.nameStandard : styles.nameCompact)}>{c.name}</div>
 			}
 			{
-				(standard || offer) && c.ability ?
+				!blind && (standard || offer) && c.ability ?
 					<>
 						<div {...stylex.props(styles.rule, offer && styles.ruleOffer)} style={{ backgroundColor: mix(60) }} />
 						<div {...stylex.props(styles.ability, offer && styles.abilityOffer)}>{c.ability}</div>

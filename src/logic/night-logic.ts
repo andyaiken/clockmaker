@@ -353,7 +353,7 @@ export class NightLogic {
 		});
 	};
 
-	// Fills Character and Player steps from the setup reminders the waking character placed (eg the Washerwoman's Townsfolk and Wrong)
+	// Fills Prompt, Character and Player steps from the setup reminders the waking character placed (eg the Washerwoman's Townsfolk and Wrong)
 	static fillFromReminders = (game: Game, wake: Wake, step: ShowPlayer, item: RevealItem): RevealItem => {
 		// Someone who only believes they are this character placed no reminders, so there's nothing to go on
 		if (!wake.playerID || wake.believedCharacterID) {
@@ -367,6 +367,12 @@ export class NightLogic {
 			const modifier = getModifier(modifierID);
 			return !!modifier && (modifier.data.playerIDs.includes(player.id) || ((modifier.data.type === 'self') && (player.id === ownerID)));
 		};
+
+		if ((step.type === ShowPlayerType.Prompt) && step.data?.fromReminder) {
+			const secret = GameLogic.getSecretText(getModifier(step.data.fromReminder));
+			// eg 'Your secret word is…' becomes 'Your secret word is “banana”'
+			return secret ? { ...item, text: `${item.text.replace(/(…|\.\.\.|:)\s*$/, '').trimEnd()} “${secret}”` } : item;
+		}
 
 		if ((step.type === ShowPlayerType.Character) && step.data?.fromReminder && (item.content.type === 'characters')) {
 			const modifier = getModifier(step.data.fromReminder);

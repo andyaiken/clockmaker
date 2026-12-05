@@ -4,6 +4,7 @@ import { BagAdjustmentType } from '../enums/bag-adjustment-type';
 import type { Character } from '../models/character';
 import { CharacterLogic } from './character-logic';
 import type { DraftSettings } from '../models/draft';
+import { EffectType } from '../enums/effect-type';
 import { Factory } from './factory';
 import { GameLogic } from './game-logic';
 import { GameMode } from '../enums/game-mode';
@@ -230,8 +231,16 @@ export class SetupLogic {
 
 	static getBagCharacterEffects = (character: Character) => {
 		return character.modifiers
-			.flatMap(m => (m.type === ModifierType.PlayerModifier) && m.data.chooseCharacterInBag
+			.flatMap(m => (m.type === ModifierType.PlayerModifier) && GameLogic.isChosenInBag(m)
 				? GameLogic.getCharacterEffects(m).map(effect => ({ modifier: m, effect }))
+				: []);
+	};
+
+	// The secret text to choose while building the bag (eg the Mezepheles' word); unlike a character, it may be left blank
+	static getBagSecretEffects = (character: Character) => {
+		return character.modifiers
+			.flatMap(m => (m.type === ModifierType.PlayerModifier) && GameLogic.isChosenInBag(m)
+				? GameLogic.getSecretEffects(m).map(effect => ({ modifier: m, effect }))
 				: []);
 	};
 
@@ -261,11 +270,13 @@ export class SetupLogic {
 			bag: bag.map((character, index) => ({
 				...character,
 				modifiers: character.modifiers.map(modifier =>
-					(modifier.type === ModifierType.PlayerModifier) && modifier.data.chooseCharacterInBag
+					(modifier.type === ModifierType.PlayerModifier) && GameLogic.isChosenInBag(modifier)
 						? { ...modifier, data: { ...modifier.data, effects: modifier.data.effects.map(effect =>
 							GameLogic.isCharacterEffect(effect)
 								? { ...effect, data: { ...effect.data, characterID: data.bagChoices[index][effect.id] } }
-								: effect) } }
+								: effect.type === EffectType.HasSecret
+									? { ...effect, data: { ...effect.data, text: (data.bagChoices[index]?.[effect.id] ?? '').trim() } }
+									: effect) } }
 						: modifier)
 			})),
 			bluffs: data.bluffIDs.map(CharacterLogic.getCharacter),

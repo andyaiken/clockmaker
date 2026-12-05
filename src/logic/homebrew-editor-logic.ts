@@ -118,7 +118,7 @@ export class HomebrewEditorLogic {
 			case ShowPlayerType.StorytellerAction:
 				return step.data.action.trim() || 'Something the Storyteller does';
 			case ShowPlayerType.Prompt:
-				return 'Shows text';
+				return step.data?.fromReminder ? `Shows text, from ${HomebrewEditorLogic.reminderLabel(character, step.data.fromReminder)}` : 'Shows text';
 			case ShowPlayerType.YouAre:
 				return step.data.includeAlignment ? 'Shows their character and alignment' : 'Shows their character';
 			case ShowPlayerType.Character: {
@@ -326,7 +326,8 @@ export class HomebrewEditorLogic {
 		{ type: EffectType.IsWoken, label: 'Is woken' },
 		{ type: EffectType.KeepsAbility, label: 'Keeps ability while dead' },
 		{ type: EffectType.HasVoteModified, label: 'Vote changes' },
-		{ type: EffectType.HasWinCondition, label: 'Win condition' }
+		{ type: EffectType.HasWinCondition, label: 'Win condition' },
+		{ type: EffectType.HasSecret, label: 'Secret text' }
 	];
 
 	static getEffectLabel = (type: EffectType) => {
@@ -356,6 +357,8 @@ export class HomebrewEditorLogic {
 				return Factory.createEffectHasVoteModified({ id: id, text: '' });
 			case EffectType.HasWinCondition:
 				return Factory.createEffectHasWinCondition({ id: id, text: '' });
+			case EffectType.HasSecret:
+				return Factory.createEffectHasSecret({ id: id, label: 'Secret word' });
 			case EffectType.IsWoken:
 				return Factory.createEffectIsWoken({ id: id, nights: 'all', show: [ HomebrewEditorLogic.createStep(ShowPlayerType.StorytellerAction, ownerID) ] });
 		}
